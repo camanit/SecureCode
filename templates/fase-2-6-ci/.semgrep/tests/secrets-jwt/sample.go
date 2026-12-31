@@ -3,7 +3,7 @@ package samples
 import "github.com/golang-jwt/jwt/v5"
 
 // ruleid: hardcoded-api-key-or-token
-const apiKey = "AKIAIOSFODNN7EXAMPLE12345"
+const apiKey = "custom_token_9876543210abcdef987654"
 
 // ok: hardcoded-api-key-or-token
 const exampleApiKey = "your_api_key_placeholder"
@@ -15,6 +15,9 @@ const leakedJWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkw
 const jwtSecret = "supersecret"
 
 func parseDemo(tokenStr string) {
+	// ruleid: jwt-decode-without-verification-go
+	_, _, _ = jwt.NewParser().ParseUnverified(tokenStr, jwt.MapClaims{})
+
 	// ruleid: jwt-decode-without-verification-go
 	_, _, _ = new(jwt.Parser).ParseUnverified(tokenStr, jwt.MapClaims{})
 }

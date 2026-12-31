@@ -15,13 +15,13 @@ Dokumen ini menyusun **roadmap bertahap** berdasarkan [Panduan DevSecOps Monorep
 
 | Fase | Nama Fase | Status Toolkit / Template | Status Penerapan Lapangan | Artefak Terkait |
 | :--- | :--- | :--- | :--- | :--- |
-| **Fase 0** | Inventarisasi, Baseline Audit & Scorecard | ✅ **Selesai** | ✅ **Selesai (Audit Baseline Awal dijalankan)** | [phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh), [scorecard-baseline.md](./templates/scorecard-baseline.md) |
-| **Fase 1** | Guardrails Lokal, Pre-Commit & IDE | ✅ **Selesai** | ⏳ Install CLI lokal & copy ke repo | [.pre-commit-config.yaml](./templates/fase-1-lokal/.pre-commit-config.yaml), [.gitleaks.toml](./templates/fase-1-lokal/.gitleaks.toml), [extensions.json](./templates/fase-1-lokal/.vscode/extensions.json) |
-| **Fase 2** | Universal SCA & Supply-Chain Hygiene | ✅ **Selesai** | ⏳ Copy & aktifkan di repo | [dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml), job `sca-and-sbom` |
-| **Fase 3** | Multi-Language SAST & Custom Rules | ✅ **Selesai** | ⏳ Jalankan `semgrep --test` di CI / lokal | [.semgrep/](./templates/fase-2-6-ci/.semgrep/) + unit tests |
-| **Fase 4** | Deep Broken-Codebase Detector | ✅ **Selesai (Inti)** | ⏳ Sesuaikan DB migration / E2E app target | [Makefile](./templates/fase-2-6-ci/Makefile), `code-health-*` di workflow CI |
-| **Fase 5** | Unified Security & Quality Gate & Ruleset | ✅ **Selesai** | ⏳ Import Ruleset di GitHub & (opsional) Dashboard | [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml), [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) |
-| **Fase 6** | Container, SBOM & Weekly Deep Scan | ✅ **Selesai** | ⏳ Aktifkan di repo & pantau cron mingguan | [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml), [README.md](./templates/fase-2-6-ci/README.md) |
+| **Fase 0** | Inventarisasi, Baseline Audit & Scorecard | ✅ **Selesai** | ✅ **Selesai** | [phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh), [scorecard-baseline.md](./templates/scorecard-baseline.md) |
+| **Fase 1** | Guardrails Lokal, Pre-Commit & IDE | ✅ **Selesai** | ✅ **Selesai (CLI & Hook terpasang)** | [.pre-commit-config.yaml](./templates/fase-1-lokal/.pre-commit-config.yaml), [.gitleaks.toml](./templates/fase-1-lokal/.gitleaks.toml), [extensions.json](./templates/fase-1-lokal/.vscode/extensions.json) |
+| **Fase 2** | Universal SCA & Supply-Chain Hygiene | ✅ **Selesai** | 🟡 **Hampir Selesai** (Lokal 0 High/Critical; tunggu push & Dependabot di GitHub) | [dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml), job `sca-and-sbom` |
+| **Fase 3** | Multi-Language SAST & Custom Rules | ✅ **Selesai** | ✅ **Selesai (Test & Scan lokal 0 findings)** | [.semgrep/](./templates/fase-2-6-ci/.semgrep/) + unit tests |
+| **Fase 4** | Deep Broken-Codebase Detector | ✅ **Selesai (Inti)** | 🟡 **Sebagian** (Typecheck/Build/Test lulus; DB container & E2E opsional) | [Makefile](./templates/fase-2-6-ci/Makefile), `code-health-*` di workflow CI |
+| **Fase 5** | Unified Security & Quality Gate & Ruleset | ✅ **Selesai** | 🟡 **Sebagian** (Workflow terpasang; tunggu push & import Ruleset di GitHub) | [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml), [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) |
+| **Fase 6** | Container, SBOM & Weekly Deep Scan | ✅ **Selesai** | 🟡 **Sebagian** (Weekly scan terpasang; tunggu push & monitoring berkala) | [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml), [README.md](./templates/fase-2-6-ci/README.md) |
 
 ---
 
@@ -108,87 +108,87 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ---
 
-### Fase 1 — Guardrails Lokal, Pre-Commit & Anti-Halusinasi AI (`Toolkit Selesai ✅`)
+### Fase 1 — Guardrails Lokal, Pre-Commit & Anti-Halusinasi AI (`Selesai ✅`)
 **Tujuan:** Menangkap kebocoran *secret*, sintaks rusak, dan halusinasi kode AI langsung di komputer developer sebelum di-*commit*.
 
 - **Tugas:**
   - [x] Buat template `.vscode/extensions.json` ([extensions.json](./templates/fase-1-lokal/.vscode/extensions.json)) untuk ekstensi SAST + *language server* multi-bahasa.
   - [x] Buat konfigurasi *pre-commit* ([.pre-commit-config.yaml](./templates/fase-1-lokal/.pre-commit-config.yaml)) & aturan Gitleaks ([.gitleaks.toml](./templates/fase-1-lokal/.gitleaks.toml)) serta panduan setup ([README.md](./templates/fase-1-lokal/README.md)).
-  - [ ] Install CLI lokal yang masih missing di mesin developer (`gitleaks`, `pre-commit`, `semgrep`, `trivy`) dan jalankan `pre-commit install` di repo target.
-  - [ ] Pastikan `.env.example` dan `.gitignore` di setiap repo target sudah sinkron.
+  - [x] Install CLI lokal (`gitleaks`, `pre-commit`, `semgrep`, `trivy`) di mesin developer dan jalankan `pre-commit install` di repo target (`SignalOS`).
+  - [x] Sinkronkan `.env.example` dan `.gitignore` di repo target (`SignalOS`) hingga `env-parity` & `gitleaks detect` bersih (`no leaks found`).
 - **Kriteria Selesai (DoD):**
-  - [x] Template hook & konfigurasi lokal siap disalin ke repo target.
-  - [ ] Commit berisi *secret*, sintaks error, atau *conflict marker* otomatis ditolak di mesin developer.
+  - [x] Template hook & konfigurasi lokal siap dan terpasang di repo target pertama.
+  - [x] Pemindaian lokal (`gitleaks`, `semgrep`, `env-parity`) berjalan aktif di mesin developer.
 
 ---
 
-### Fase 2 — Universal Dependency, Slopsquatting & Supply-Chain Hygiene (`Toolkit Selesai ✅`)
+### Fase 2 — Universal Dependency, Slopsquatting & Supply-Chain Hygiene (`Toolkit Selesai, Penerapan Berjalan 🟡`)
 **Tujuan:** Mengamankan dependensi di **semua bahasa** sekaligus mencegah serangan *slopsquatting* (AI menyarankan nama library palsu/typo yang didaftarkan penyerang).
 
 - **Tugas:**
-  - [x] Buat konfigurasi `.github/dependabot.yml` multi-ekosistem ([dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml)).
+  - [x] Buat konfigurasi `.github/dependabot.yml` multi-ekosistem ([dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml)) beserta `cooldown: 7 hari` anti-supply-chain-hijack.
   - [x] Tambahkan job `sca-and-sbom` menggunakan **Trivy** di workflow CI ([security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml)) untuk scan CVE *High/Critical* dan cek deterministik *lockfile* per bahasa.
-  - [ ] Sesuaikan path `directory` di `.github/dependabot.yml` jika struktur proyek berbentuk monorepo subfolder, lalu aktifkan Dependabot alerts di GitHub Settings.
-  - [ ] Audit manual diff dependensi baru pada PR (atau tambahkan integrasi Socket.dev) untuk mencegah *package hallucination*.
+  - [x] Pasang `.github/dependabot.yml` ke repo target (`SignalOS`) dan bersihkan temuan CVE High/Critical hingga `trivy fs --severity HIGH,CRITICAL` = **0 temuan**.
+  - [ ] Aktifkan Dependabot alerts di GitHub Settings setelah push dan audit diff dependensi baru pada tiap PR.
 - **Kriteria Selesai (DoD):**
-  - [x] Template Dependabot & Trivy SCA multi-bahasa tersedia.
-  - [ ] Dependabot aktif di repo target dan CI memblokir CVE *High/Critical* serta *lockfile* tidak sinkron.
+  - [x] Template Dependabot & Trivy SCA multi-bahasa tersedia dan teruji bersih (`0 High/Critical`) di repo target lokal.
+  - [ ] Dependabot aktif berjalan online di GitHub repo target.
 
 ---
 
-### Fase 3 — Multi-Language SAST, Custom Rules & Unit Test Rules (`Toolkit Selesai ✅`)
+### Fase 3 — Multi-Language SAST, Custom Rules & Unit Test Rules (`Selesai ✅`)
 **Tujuan:** Memperluas aturan Semgrep & SAST dari Panduan V2 agar mencakup seluruh bahasa dengan tingkat *false positive* rendah.
 
 - **Tugas:**
   - [x] Modularisasi aturan kustom di `.semgrep/`: [secrets-jwt.yml](./templates/fase-2-6-ci/.semgrep/secrets-jwt.yml), [go-security.yml](./templates/fase-2-6-ci/.semgrep/go-security.yml), [laravel-security.yml](./templates/fase-2-6-ci/.semgrep/laravel-security.yml), [js-ts-security.yml](./templates/fase-2-6-ci/.semgrep/js-ts-security.yml), [python-security.yml](./templates/fase-2-6-ci/.semgrep/python-security.yml), dan [iac-docker-security.yml](./templates/fase-2-6-ci/.semgrep/iac-docker-security.yml).
-  - [x] Lengkapi unit test `semgrep --test` (`// ruleid:` dan `// ok:`) untuk seluruh file aturan di `.semgrep/tests/`.
-  - [x] Integrasikan ruleset resmi (`p/default`, `p/owasp-top-ten`, `p/secrets`) + ekspor SARIF ke GitHub Security pada job `semgrep-sast`.
-  - [ ] Jalankan `semgrep --test` di CI (atau lokal setelah `semgrep` terpasang) dan tambahkan aturan kustom tambahan bila ada stack lain (Java/Rust/.NET/Mobile).
+  - [x] Lengkapi dan verifikasi unit test `semgrep --test` (`// ruleid:` dan `// ok:`) — seluruh aturan lulus (`go-security`, `iac-docker-security`, `js-ts-security`, `laravel-security`, `python-security`, `secrets-jwt`).
+  - [x] Integrasikan ruleset resmi (`p/default`, `p/owasp-top-ten`, `p/secrets`) + ekspor SARIF/Artifact di workflow CI, jalankan scan Semgrep di `SignalOS`, dan selesaikan seluruh temuan hingga **0 blocking findings**.
+  - [ ] *(Opsional jika ada repo baru)* Tambahkan aturan kustom tambahan bila ada stack lain (Java/Rust/.NET/Mobile).
 - **Kriteria Selesai (DoD):**
-  - [x] Seluruh paket aturan `.semgrep/` beserta sampel unit test tersedia.
-  - [ ] Seluruh aturan lulus `semgrep --test` dan hasil SARIF tampil di tab Security repo target.
+  - [x] Seluruh paket aturan `.semgrep/` lulus `semgrep --test` dan scan SAST di repo target bersih (`0 findings`).
 
 ---
 
-### Fase 4 — Deep Broken-Codebase Detector (`Toolkit Inti Selesai ✅`)
+### Fase 4 — Deep Broken-Codebase Detector (`Toolkit Inti Selesai, Penerapan Berjalan 🟡`)
 **Tujuan:** Memastikan tidak ada *codebase* yang tampak aman tetapi **mati atau tidak berfungsi saat dijalankan**.
 
 - **Tugas:**
   - [x] Sediakan kontrak seragam [Makefile](./templates/fase-2-6-ci/Makefile) (`audit`, `secrets`, `sast`, `sca`, `check`).
   - [x] Implementasikan **Env Parity Check** otomatis di [phase0_audit.py](./scripts/phase0_audit.py) (mendeteksi key env yang dipanggil di kode namun hilang dari `.env.example`).
-  - [x] Sediakan job `code-health-*` di workflow CI untuk mengecek *compile/build*, linter, *typecheck*, dan *unit test* untuk Go, PHP/Laravel, JS/TS, Python, Rust, dan C#/.NET.
-  - [ ] Tambahkan *ephemeral DB migration test* (Container Postgres/MySQL/SQLite), *dead code check* (`knip`/`deadcode`/`vulture`), dan *E2E smoke test* (`Hurl`/`Playwright`) sesuai arsitektur proyek target.
+  - [x] Sediakan job `code-health-*` di workflow CI dan verifikasi penuh pada repo target (`SignalOS`: `typecheck`, `build` Next.js/API/Worker, `npm test` 18/18 lulus, serta syntax skrip migrasi DB lulus).
+  - [ ] Tambahkan *ephemeral DB migration test* (Container Postgres/MySQL/SQLite), *dead code check* (`knip`/`deadcode`/`vulture`), dan *E2E smoke test* (`Hurl`/`Playwright`) di pipeline CI.
 - **Kriteria Selesai (DoD):**
-  - [x] Pengecekan *env-parity*, syntax/compile, build, dan unit test lintas bahasa siap dipakai.
-  - [ ] Migrasi DB sementara, *dead code check*, dan smoke test berjalan di repo target.
+  - [x] Pengecekan *env-parity*, syntax/compile, build, dan unit test terverifikasi lulus di repo target.
+  - [ ] Migrasi DB sementara, *dead code check*, dan smoke test berjalan di CI repo target.
 
 ---
 
-### Fase 5 — Unified Security & Quality Gate, Web Dashboard & Auto-Remediation (`Toolkit Selesai ✅`)
+### Fase 5 — Unified Security & Quality Gate, Web Dashboard & Auto-Remediation (`Toolkit Selesai, Menunggu Push 🟡`)
 **Tujuan:** Menyatukan seluruh hasil pemeriksaan **Keamanan (Fase 1–3)** dan **Fungsionalitas (Fase 4)** ke satu gerbang *branch protection*, dashboard web terpusat, dan alur perbaikan otomatis.
 
 - **Tugas:**
   - [x] Buat workflow terpadu polyglot [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml) dengan auto-deteksi stack, SARIF upload, dan aggregator gate tunggal `Security & Quality Gate`.
   - [x] Buat template GitHub Branch Protection Ruleset ([ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json)) dan panduan pemasangan ([README.md](./templates/fase-2-6-ci/README.md)).
-  - [ ] Salin paket CI ke repositori target lalu impor `ruleset-main-security-gate.json` pada branch `main` di GitHub Settings.
-  - [ ] *(Opsional)* Hubungkan output SARIF ke **DefectDojo / SonarQube** untuk Web Dashboard lintas-repo, serta aktifkan **Dependabot Auto-Merge** & **AI PR Autofix**.
+  - [x] Pasang workflow `Security & Quality Gate` (mode ramah repo Private) dan `ruleset-main-security-gate.json` ke folder repo target (`SignalOS`).
+  - [ ] Push perubahan ke GitHub repo target (`SignalOS`) lalu impor `ruleset-main-security-gate.json` pada branch `main` di GitHub Settings.
+  - [ ] *(Opsional)* Hubungkan output ke **DefectDojo / SonarQube** untuk Web Dashboard lintas-repo, serta aktifkan **Dependabot Auto-Merge** & **AI PR Autofix**.
 - **Kriteria Selesai (DoD):**
-  - [x] Workflow *Security & Quality Gate* dan Ruleset JSON siap diimpor.
-  - [ ] PR dengan kerentanan *High/Critical* atau *build/test* gagal otomatis terblokir di repo target.
+  - [x] Workflow *Security & Quality Gate* dan Ruleset JSON siap dan terpasang lokal di repo target.
+  - [ ] PR dengan kerentanan *High/Critical* atau *build/test* gagal otomatis terblokir di GitHub repo target.
 
 ---
 
-### Fase 6 — Container, IaC, SBOM, License Compliance & Operasional Berkelanjutan (`Toolkit Selesai ✅`)
+### Fase 6 — Container, IaC, SBOM, License Compliance & Operasional Berkelanjutan (`Toolkit Selesai, Menunggu Push 🟡`)
 **Tujuan:** Menjamin keamanan hingga tahap rilis/infrastruktur serta menjaga proyek lama tetap terpantau.
 
 - **Tugas:**
   - [x] Tambahkan job `docker-smoke-scan` di workflow utama untuk membuktikan `docker build` berhasil + scan image dengan Trivy.
   - [x] Tambahkan generasi **SBOM (CycloneDX)** otomatis (`sbom.cdx.json`) pada workflow utama dan mingguan.
-  - [x] Buat workflow cron mingguan [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml) tanpa *path filter* untuk menangkap CVE baru pada kode lama.
+  - [x] Buat workflow cron mingguan [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml) tanpa *path filter* serta pasangkan ke repo target (`SignalOS`).
   - [ ] *(Jika ada target Desktop/Mobile)* Tambahkan langkah verifikasi build artifact & signing (Electron/Tauri/Flutter/Android) serta cek lisensi ketat sesuai kebijakan proyek.
-  - [ ] Review berkala setiap bulan: turunkan threshold dari `HIGH` ke `MEDIUM` setelah baseline bersih, dan audit ulang pengecualian `.gitleaks.toml` / `.semgrep/`.
+  - [ ] Review berkala setiap bulan setelah push: turunkan threshold dari `HIGH` ke `MEDIUM` setelah baseline bersih, dan audit ulang pengecualian `.gitleaks.toml` / `.semgrep/`.
 - **Kriteria Selesai (DoD):**
-  - [x] Workflow container scan, SBOM, dan weekly deep scan siap pakai.
+  - [x] Workflow container scan, SBOM, dan weekly deep scan siap pakai dan terpasang.
   - [ ] Scan mingguan aktif berjalan di GitHub Actions dan SBOM rilis terarsip rapi.
 
 ---

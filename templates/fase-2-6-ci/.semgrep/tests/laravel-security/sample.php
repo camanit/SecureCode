@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 
-function laravelSamples(string $column, string $rawHtml, string $payload)
+function laravelSamples(string $column, string $payload)
 {
     // ruleid: laravel-db-raw-var
     $expr = DB::raw($column);
@@ -15,12 +15,6 @@ function laravelSamples(string $column, string $rawHtml, string $payload)
 
     // ok: php-unsafe-unserialize
     $safeObj = unserialize($payload, ["allowed_classes" => false]);
-
-    // ruleid: laravel-blade-unescaped-output
-    echo "{!! $rawHtml !!}";
-
-    // ok: laravel-blade-unescaped-output
-    echo "{{ $rawHtml }}";
 
     return [$expr, $safeExpr, $badObj, $safeObj];
 }

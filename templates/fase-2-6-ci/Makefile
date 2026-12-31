@@ -16,7 +16,9 @@ sast:
 	@for cfg in .semgrep/*.yml; do \
 		name=$$(basename "$$cfg" .yml); \
 		if [ -d ".semgrep/tests/$$name" ]; then \
-			semgrep --test --config "$$cfg" ".semgrep/tests/$$name"; \
+			for tf in ".semgrep/tests/$$name"/*; do \
+				[ -f "$$tf" ] && semgrep --test --config "$$cfg" "$$tf"; \
+			done; \
 		fi; \
 	done
 	@semgrep scan --config .semgrep --config p/default --config p/secrets --error

@@ -16,15 +16,15 @@ repos:
       - id: end-of-file-fixer
       - id: trailing-whitespace
 
-  # Secret Scanning sebelum commit masuk Git history
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.21.2
-    hooks:
-      - id: gitleaks
-
-  # Multi-language SAST ringan di lokal (memakai aturan yang sama dengan Web/CI)
+  # Secret Scanning sebelum commit masuk Git history (pakai CLI gitleaks lokal)
   - repo: local
     hooks:
+      - id: gitleaks-local
+        name: Gitleaks Secret Scan (Staged)
+        entry: gitleaks protect --staged --config .gitleaks.toml --redact
+        language: system
+        pass_filenames: false
+
       - id: semgrep-local
         name: Semgrep Security Check (Local)
         entry: semgrep scan --config .semgrep --config p/secrets --error --quiet

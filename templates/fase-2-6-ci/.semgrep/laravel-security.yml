@@ -22,4 +22,4 @@ rules:
         - "*.blade.php"
     severity: WARNING
     message: "Output Blade unescaped ({!! ... !!}) terdeteksi; pastikan sudah disanitasi sebelum di-render."
-    pattern: '\{\!\!\s*\$[a-zA-Z0-9_>-]+\s*\!\!\}'
+    pattern-regex: '\{\!\!\s*\$[a-zA-Z0-9_>-]+\s*\!\!\}'

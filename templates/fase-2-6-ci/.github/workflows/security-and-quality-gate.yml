@@ -83,8 +83,11 @@ jobs:
             [ -e "$cfg" ] || continue
             name=$(basename "$cfg" .yml)
             if [ -d ".semgrep/tests/$name" ]; then
-              echo "Testing rule: $cfg"
-              semgrep --test --config "$cfg" ".semgrep/tests/$name"
+              for tf in ".semgrep/tests/$name"/*; do
+                [ -f "$tf" ] || continue
+                echo "Testing rule: $cfg ($tf)"
+                semgrep --test --config "$cfg" "$tf"
+              done
             fi
           done
 

@@ -48,8 +48,11 @@ jobs:
             name=$(basename "$cfg" .yml)
             test_dir="templates/fase-2-6-ci/.semgrep/tests/$name"
             if [ -d "$test_dir" ]; then
-              echo "=== Testing $cfg against $test_dir ==="
-              semgrep --test --config "$cfg" "$test_dir"
+              for tf in "$test_dir"/*; do
+                [ -f "$tf" ] || continue
+                echo "=== Testing $cfg against $tf ==="
+                semgrep --test --config "$cfg" "$tf"
+              done
             fi
           done
 
