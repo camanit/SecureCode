@@ -1,6 +1,6 @@
 # Roadmap Implementasi DevSecOps & Code Health (Multi-Bahasa — V2)
 
-Dokumen ini menyusun **roadmap bertahap** berdasarkan [Catatan DepSecOps - SecureCode.md](./Catatan%20DepSecOps%20-%20SecureCode.md) dan [Panduan DevSecOps Monorepo Go & PHP Laravel V2.md](./Panduan%20DevSecOps%20Monorepo%20Go%20%26%20PHP%20Laravel%20V2.md), diperluas dari sekadar **Go & PHP Laravel** menjadi standar **polyglot (semua bahasa pemrograman)** dengan dua pilar utama:
+Dokumen ini menyusun **roadmap bertahap** berdasarkan [Panduan DevSecOps Monorepo Go & PHP Laravel V2.md](./Panduan%20DevSecOps%20Monorepo%20Go%20%26%20PHP%20Laravel%20V2.md), diperluas dari sekadar **Go & PHP Laravel** menjadi standar **polyglot (semua bahasa pemrograman)** dengan dua pilar utama:
 
 1. **Keamanan (Vulnerability Detection):** Mencegah kebocoran *secret*, celah kode (SAST), dependensi rentan & halusinasi *package* AI (SCA), serta misconfiguration IaC/Container.
 2. **Fungsionalitas Codebase (Broken Code Detection):** Memastikan tidak ada *codebase* yang rusak, gagal *compile/build*, error tipe/sintaks, *env* tidak sinkron, migrasi DB patah, *dead code*, atau tes yang gagal sebelum masuk ke `main`.
@@ -195,12 +195,12 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ## Pemetaan Evolusi dari Dokumen Sebelumnya
 
-| Komponen di `Catatan` & `Panduan V2` | Kondisi Awal (V2) | Target Evolusi di Roadmap V2 Ini | Status |
+| Komponen di `Panduan V2` | Kondisi Awal (V2) | Target Evolusi di Roadmap V2 Ini | Status |
 | :--- | :--- | :--- | :--- |
 | **Cakupan Bahasa & Target** | Hanya `services/go-api` & `apps/laravel` | **Semua bahasa** + mendukung target Web, API, CLI, Container/IaC, Desktop, & Mobile | ✅ Selesai di Toolkit |
 | **Pemeriksaan Fungsional** | Belum ada (fokus hanya keamanan) | **Wajib di Fase 0, 1, 4, 5**: `lint`, `build/typecheck`, `env-parity`, `db-migration`, `dead-code`, `test`, & E2E smoke | ✅ Inti Selesai (DB/E2E per app) |
 | **Proteksi Kode AI** | Pola Semgrep dasar (TLS, SQLi, JWT) | Ditambah **anti-slopsquatting** (strict lockfile) + **strict typecheck** + aturan JS/Python/Docker | ✅ Selesai di Toolkit |
-| **Secret & SCA** | Gitleaks di `Catatan`, Snyk Go/Composer di `V2` | Gitleaks lokal+CI, Dependabot semua ekosistem, **Trivy** lintas bahasa, + **SBOM** | ✅ Selesai di Toolkit |
+| **Secret & SCA** | Snyk Go/Composer di `V2` | Gitleaks lokal+CI, Dependabot semua ekosistem, **Trivy** lintas bahasa, + **SBOM** | ✅ Selesai di Toolkit |
 | **Visualisasi & Remediation** | Tab GitHub Security (SARIF) saja | SARIF + opsi **Web Dashboard terpusat** (DefectDojo/SonarQube) + **Auto-merge patch & AI Autofix** | ⏳ SARIF Selesai, Dashboard Opsional |
 | **Branch Protection Gate** | `Security Gate (Branch Protection)` | **`Security & Quality Gate`** (Secret + SAST + SCA + Build/Lint/Test/Docker) | ✅ Selesai di Toolkit |
 

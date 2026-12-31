@@ -9,7 +9,6 @@ description = "Allow intentional vulnerable/secret test fixtures and markdown do
 paths = [
   '''^\.semgrep/tests/.*''',
   '''^templates/fase-2-6-ci/\.semgrep/tests/.*''',
-  '''^Catatan DepSecOps - SecureCode\.md$''',
   '''^Panduan DevSecOps Monorepo Go & PHP Laravel V2\.md$''',
 ]
 regexes = [

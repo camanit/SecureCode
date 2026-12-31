@@ -11,7 +11,6 @@ Repositori ini berisi **Roadmap, Skrip Audit Polyglot, dan Paket Template Hybrid
 ## Struktur Repositori
 
 - [Roadmap DevSecOps & Code Health Multi-Bahasa.md](./Roadmap%20DevSecOps%20%26%20Code%20Health%20Multi-Bahasa.md) — Roadmap lengkap Fase 0–6 dengan pelacak status implementasi.
-- [Catatan DepSecOps - SecureCode.md](./Catatan%20DepSecOps%20-%20SecureCode.md) — Catatan referensi awal konsep pertahanan berlapis & integrasi tool.
 - [Panduan DevSecOps Monorepo Go & PHP Laravel V2.md](./Panduan%20DevSecOps%20Monorepo%20Go%20%26%20PHP%20Laravel%20V2.md) — Panduan V2 awal khusus monorepo Go & PHP Laravel.
 - `scripts/` — Skrip audit Fase 0 lintas bahasa (`phase0_audit.py`, `phase0-audit.ps1`, `phase0-audit.sh`).
 - `templates/`
