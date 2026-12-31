@@ -10,7 +10,8 @@ Repositori ini berisi **Roadmap, Aplikasi Desktop Windows (`.exe`/GUI), Skrip Au
 
 ## Struktur Repositori
 
-- [Roadmap DevSecOps & Code Health Multi-Bahasa.md](./Roadmap%20DevSecOps%20%26%20Code%20Health%20Multi-Bahasa.md) — Roadmap lengkap Fase 0–6 dengan pelacak status implementasi.
+- [Roadmap DevSecOps & Code Health Multi-Bahasa.md](./Roadmap%20DevSecOps%20%26%20Code%20Health%20Multi-Bahasa.md) — Roadmap lengkap Fase 0–7 dengan pelacak status implementasi.
+- [Panduan Lengkap Menu & Fitur Desktop](./docs/PANDUAN-FITUR-DESKTOP.md) — Penjelasan detail seluruh tab, tombol 1-Click Fix, penyimpanan API Key (`%APPDATA%\SecureCode\`), dan distribusi `.exe`.
 - [Panduan DevSecOps Monorepo Go & PHP Laravel V2.md](./Panduan%20DevSecOps%20Monorepo%20Go%20%26%20PHP%20Laravel%20V2.md) — Panduan V2 awal khusus monorepo Go & PHP Laravel.
 - `scripts/`
   - `securecode_gui.py` — Aplikasi Desktop GUI (Tkinter) untuk audit, playbook solusi offline, 1-click safe fix, & asisten AI opsional (BYOK Gemini/Ollama).
@@ -42,9 +43,10 @@ Cocok jika ingin menjalankan audit dengan antarmuka grafis tanpa mengetik perint
    *(Opsional: tambahkan `-IncludeCli` bila ingin sekalian membuat `SecureCodeAuditCLI.exe`).*
 2. Buka file hasil build di `dist\SecureCodeAudit.exe` (bisa langsung di-double-click, bahkan di PC tanpa Python).
 3. Klik **Browse...** untuk memilih folder repo/proyek yang ingin dicek, lalu klik **Run Audit**.
-4. Lihat status tiap bahasa (`Healthy` / `Remediation` / `Quarantined`), *Global Checks*, dan laporan lengkap `baseline-scorecard.md` + `baseline-scorecard.json`.
+4. Lihat status tiap bahasa (`Healthy` / `Remediation` / `Quarantined`), *Global Checks*, tab **Solusi & AI Fix**, serta laporan lengkap `baseline-scorecard.md`.
+5. Baca panduan detail seluruh menu, penyimpanan API Key (`%APPDATA%\SecureCode\config.json`), dan distribusi `.exe` di [Panduan Lengkap Menu & Fitur Desktop](./docs/PANDUAN-FITUR-DESKTOP.md).
 
-> **Alternatif tanpa build `.exe`:** Langsung jalankan versi Python GUI dengan `python .\scripts\securecode_gui.py`, atau unduh artifact `SecureCode-Windows-EXE` dari tab **GitHub Actions → Build Windows Desktop EXE**.
+> **Alternatif tanpa build `.exe`:** Langsung jalankan versi Python GUI dengan `python .\scripts\securecode_gui.py`, atau unduh artifact `SecureCode-Windows-EXE` dari tab **GitHub Actions → Build Windows Desktop EXE** (tidak perlu commit file `.exe` ke branch utama).
 
 ---
 

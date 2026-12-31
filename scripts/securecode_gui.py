@@ -40,8 +40,12 @@ class SecureCodeApp:
         self.root.geometry("1080x740")
         self.root.minsize(900, 620)
 
-        self.target_var = tk.StringVar(value=str(Path.cwd()))
-        self.out_var = tk.StringVar(value=str(Path.cwd()))
+        default_dir = Path.cwd()
+        if default_dir.name.lower() == "dist" and (default_dir.parent / "scripts").exists():
+            default_dir = default_dir.parent
+
+        self.target_var = tk.StringVar(value=str(default_dir))
+        self.out_var = tk.StringVar(value=str(default_dir))
         self.quick_var = tk.BooleanVar(value=False)
         self.status_var = tk.StringVar(value="Siap. Pilih folder repo/proyek lalu klik Run Audit.")
         self.ai_badge_var = tk.StringVar()
@@ -73,7 +77,15 @@ class SecureCodeApp:
             text="SecureCode Desktop — Scanner, Code Health & Remediation Assistant",
             font=("Segoe UI", 13, "bold"),
         ).pack(side=tk.LEFT)
-        ttk.Label(top_bar, textvariable=self.ai_badge_var, font=("Segoe UI", 9, "bold"), foreground="#1d4ed8").pack(side=tk.RIGHT)
+
+        quick_nav = ttk.Frame(top_bar)
+        quick_nav.pack(side=tk.RIGHT)
+        ttk.Button(quick_nav, text="Atur AI / API Key", command=lambda: self.tabs.select(4)).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(quick_nav, text="Menu Perbaikan", command=lambda: self.tabs.select(2)).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(quick_nav, text="Laporan", command=lambda: self.tabs.select(3)).pack(side=tk.RIGHT, padx=(6, 0))
+        badge_lbl = ttk.Label(quick_nav, textvariable=self.ai_badge_var, font=("Segoe UI", 9, "bold"), foreground="#1d4ed8", cursor="hand2")
+        badge_lbl.pack(side=tk.RIGHT, padx=(0, 8))
+        badge_lbl.bind("<Button-1>", lambda _e: self.tabs.select(4))
 
         # Path selectors
         form = ttk.LabelFrame(main, text="Target & Pengaturan Audit", padding=10)
@@ -250,7 +262,14 @@ class SecureCodeApp:
         prov_combo.grid(row=0, column=1, sticky="w", pady=6)
 
         ttk.Label(box, text="API Key (Opsional):").grid(row=1, column=0, sticky="w", padx=(0, 10), pady=6)
-        ttk.Entry(box, textvariable=self.key_var, show="*").grid(row=1, column=1, sticky="ew", pady=6)
+        key_row = ttk.Frame(box)
+        key_row.grid(row=1, column=1, sticky="ew", pady=6)
+        key_row.columnconfigure(0, weight=1)
+        self.show_key_var = tk.BooleanVar(value=False)
+        self.key_entry = ttk.Entry(key_row, textvariable=self.key_var, show="*")
+        self.key_entry.grid(row=0, column=0, sticky="ew")
+        ttk.Checkbutton(key_row, text="Tampilkan", variable=self.show_key_var, command=self._toggle_key_visibility).grid(row=0, column=1, padx=(6, 0))
+        ttk.Button(key_row, text="Paste", command=self._paste_api_key).grid(row=0, column=2, padx=(6, 0))
 
         ttk.Label(box, text="Model AI:").grid(row=2, column=0, sticky="w", padx=(0, 10), pady=6)
         ttk.Entry(box, textvariable=self.model_var).grid(row=2, column=1, sticky="ew", pady=6)
@@ -261,6 +280,7 @@ class SecureCodeApp:
         act = ttk.Frame(box)
         act.grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Button(act, text="Simpan Pengaturan", command=self._save_ai_settings).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(act, text="Test Koneksi AI", command=self._test_ai_conn).pack(side=tk.LEFT, padx=(0, 8))
         ttk.Button(act, text="Pakai Mode Offline (Tanpa Key)", command=self._reset_offline).pack(side=tk.LEFT)
 
         note = (
@@ -296,6 +316,30 @@ class SecureCodeApp:
         self.prov_var.set("none")
         self.key_var.set("")
         self._save_ai_settings()
+
+    def _toggle_key_visibility(self) -> None:
+        self.key_entry.configure(show="" if self.show_key_var.get() else "*")
+
+    def _paste_api_key(self) -> None:
+        try:
+            clip = self.root.clipboard_get().strip()
+            if clip:
+                self.key_var.set(clip)
+        except Exception:
+            messagebox.showwarning("Clipboard Kosong", "Tidak ada teks API key di clipboard.")
+
+    def _test_ai_conn(self) -> None:
+        cfg = remediation_engine.AIConfig(
+            provider=self.prov_var.get().strip(),
+            api_key=self.key_var.get().strip(),
+            model=self.model_var.get().strip() or "gemini-2.5-flash",
+            base_url=self.url_var.get().strip() or "http://localhost:11434/v1",
+        )
+        ok, msg = remediation_engine.test_ai_connection(cfg)
+        if ok:
+            messagebox.showinfo("Test Koneksi AI", msg)
+        else:
+            messagebox.showerror("Test Koneksi AI", msg)
 
     def _pick_target(self) -> None:
         chosen = filedialog.askdirectory(initialdir=self.target_var.get() or ".")

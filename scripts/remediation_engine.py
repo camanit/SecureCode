@@ -541,3 +541,36 @@ def apply_patch_and_verify(file_path: Path, old_code: str, new_code: str, target
             return False, f"Patch diterapkan (snapshot: {snap}), tetapi Semgrep masih mendeteksi temuan:\n" + "\n".join(verify_logs)
 
     return True, f"Patch diterapkan & lolos verifikasi! Snapshot backup: {snap.name if snap else '-'}\n" + "\n".join(verify_logs)
+
+
+def test_ai_connection(cfg: AIConfig) -> tuple[bool, str]:
+    """Verify AI provider connectivity without exposing any repository code."""
+    if cfg.provider == "none":
+        return True, "Mode Offline aktif (tidak memakai API AI)."
+    if cfg.provider in {"gemini", "openai_compatible"} and not cfg.api_key:
+        return False, "API Key belum diisi."
+
+    try:
+        if cfg.provider == "gemini":
+            model = cfg.model or "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={cfg.api_key}"
+            _http_post_json(
+                url,
+                {"contents": [{"parts": [{"text": "Reply with OK"}]}], "generationConfig": {"maxOutputTokens": 8}},
+                headers={},
+                timeout=20,
+            )
+            return True, f"Koneksi Gemini ({model}) berhasil!"
+        base = (cfg.base_url or "http://localhost:11434/v1").rstrip("/")
+        url = f"{base}/chat/completions"
+        headers = {"Authorization": f"Bearer {cfg.api_key}"} if cfg.api_key else {}
+        model = cfg.model or ("qwen2.5-coder" if cfg.provider == "ollama" else "gpt-4o-mini")
+        _http_post_json(
+            url,
+            {"model": model, "max_tokens": 8, "messages": [{"role": "user", "content": "Reply with OK"}]},
+            headers=headers,
+            timeout=20,
+        )
+        return True, f"Koneksi {cfg.provider} ({model}) berhasil!"
+    except Exception as exc:
+        return False, f"Gagal terhubung ke {cfg.provider}: {exc}"
