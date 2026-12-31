@@ -6,6 +6,7 @@ Dokumen ini menjelaskan fungsi setiap menu, tombol, alur kerja perbaikan (Offlin
 
 ## 1. Bagian Atas & Target Audit
 
+- **`Lang: ID` / `Lang: EN`:** Tombol di pojok kanan atas untuk mengganti bahasa antarmuka, catatan solusi offline, dan bahasa respons AI secara langsung antara **Bahasa Indonesia** dan **English** (pilihan tersimpan otomatis di `config.json`).
 - **`Mode: ...` (Teks Biru) & Tombol `Atur AI / API Key`:** Membuka langsung tab pengaturan AI (`Pengaturan AI (Opsional)`).
 - **Tombol `Laporan` & `Menu Perbaikan`:** Shortcut cepat menuju tab `Laporan Markdown` dan `Solusi & AI Fix`.
 - **`Folder Repo / Proyek` (`Browse...`):** Pilih folder proyek atau monorepo yang ingin dipindai (lintas bahasa: Go, PHP/Laravel, JS/TS, Python, Rust, Java, .NET, Ruby, Docker, dll.).

@@ -41,6 +41,7 @@ class AIConfig:
     api_key: str = ""
     model: str = "gemini-2.5-flash"
     base_url: str = "http://localhost:11434/v1"
+    language: str = "id"  # id | en
 
 
 @dataclass
@@ -76,6 +77,7 @@ def load_ai_config() -> AIConfig:
                 api_key=raw.get("api_key", ""),
                 model=raw.get("model", "gemini-2.5-flash"),
                 base_url=raw.get("base_url", "http://localhost:11434/v1"),
+                language=raw.get("language", "id"),
             )
         except Exception:
             pass
@@ -179,8 +181,10 @@ def build_offline_findings(
     tools: dict[str, bool],
     global_checks: list[phase0_audit.CheckResult],
     components: list[phase0_audit.ComponentReport],
+    lang: str = "id",
 ) -> list[FindingItem]:
     """Convert Phase 0 audit outputs into actionable offline remediation items."""
+    is_en = lang == "en"
     findings: list[FindingItem] = []
     mem = load_knowledge_memory()
 
@@ -191,30 +195,62 @@ def build_offline_findings(
                 id="missing-cli-tools",
                 severity="INFO",
                 category="tooling",
-                title=f"CLI lokal belum lengkap ({', '.join(missing_tools)})",
+                title=(
+                    f"Missing local CLI tools ({', '.join(missing_tools)})"
+                    if is_en
+                    else f"CLI lokal belum lengkap ({', '.join(missing_tools)})"
+                ),
                 target_path=str(target),
-                detail=f"Tool berikut berstatus Missing: {', '.join(missing_tools)}.",
+                detail=(
+                    f"The following tools are missing from PATH: {', '.join(missing_tools)}."
+                    if is_en
+                    else f"Tool berikut berstatus Missing: {', '.join(missing_tools)}."
+                ),
                 offline_steps=[
                     "Windows: winget install Gitleaks.Gitleaks AquaSecurity.Trivy",
                     "Python CLI: python -m pip install --user pre-commit semgrep",
-                    "Restart terminal / aplikasi setelah instalasi agar PATH ter-refresh.",
+                    (
+                        "Restart the terminal or app after installation so PATH refreshes."
+                        if is_en
+                        else "Restart terminal / aplikasi setelah instalasi agar PATH ter-refresh."
+                    ),
                 ],
             )
         )
 
     for chk in global_checks:
         if chk.status in {"WARN", "FAIL"}:
-            steps = ["Periksa detail temuan dan perbaiki file terkait sebelum commit."]
+            steps = [
+                "Inspect the finding details and fix the affected file before committing."
+                if is_en
+                else "Periksa detail temuan dan perbaiki file terkait sebelum commit."
+            ]
             if chk.name == "gitleaks-baseline":
-                steps = [
-                    "Jalankan: gitleaks detect --source . --config .gitleaks.toml --redact --verbose",
-                    "Jika secret asli: hapus dari kode, pindahkan ke .env, dan rotasi key tersebut.",
-                    "Jika dummy test/placeholder: tambahkan pola/path aman ke .gitleaks.toml [allowlist].",
-                ]
+                steps = (
+                    [
+                        "Run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose",
+                        "If it is a real secret: remove from code, move to .env, and rotate the key.",
+                        "If it is a test dummy/placeholder: add a safe allowlist entry in .gitleaks.toml.",
+                    ]
+                    if is_en
+                    else [
+                        "Jalankan: gitleaks detect --source . --config .gitleaks.toml --redact --verbose",
+                        "Jika secret asli: hapus dari kode, pindahkan ke .env, dan rotasi key tersebut.",
+                        "Jika dummy test/placeholder: tambahkan pola/path aman ke .gitleaks.toml [allowlist].",
+                    ]
+                )
             elif chk.name == "merge-conflicts":
-                steps = ["Buka file yang tercatat memiliki marker <<<<<<< / >>>>>>> dan selesaikan konflik merge."]
+                steps = [
+                    "Open files with <<<<<<< / >>>>>>> markers and resolve the merge conflict."
+                    if is_en
+                    else "Buka file yang tercatat memiliki marker <<<<<<< / >>>>>>> dan selesaikan konflik merge."
+                ]
             elif chk.name == "json-syntax":
-                steps = ["Perbaiki sintaks JSON (koma berlebih, kutip tidak tertutup) pada file yang tercatat."]
+                steps = [
+                    "Fix invalid JSON syntax (trailing commas, unclosed quotes) in the reported file."
+                    if is_en
+                    else "Perbaiki sintaks JSON (koma berlebih, kutip tidak tertutup) pada file yang tercatat."
+                ]
             findings.append(
                 FindingItem(
                     id=f"global-{chk.name}",
@@ -227,43 +263,72 @@ def build_offline_findings(
                 )
             )
 
-    all_missing_env: set[str] = set()
     for comp in components:
         rel = os.path.relpath(comp.path, target)
         if comp.missing_env_keys:
-            all_missing_env.update(comp.missing_env_keys)
             findings.append(
                 FindingItem(
                     id=f"env-{rel}",
                     severity="WARN",
                     category="env-parity",
-                    title=f"Env Parity kurang di {rel} ({len(comp.missing_env_keys)} key)",
+                    title=(
+                        f"Missing env parity in {rel} ({len(comp.missing_env_keys)} keys)"
+                        if is_en
+                        else f"Env Parity kurang di {rel} ({len(comp.missing_env_keys)} key)"
+                    ),
                     target_path=str(Path(comp.path)),
-                    detail=f"Variabel dipakai di kode tetapi belum ada di .env.example: {', '.join(comp.missing_env_keys)}",
-                    offline_steps=[
-                        "Tambahkan variabel tersebut ke .env.example dengan nilai placeholder aman.",
-                        "Atau klik tombol '1-Click Sync .env.example' untuk menambahkan otomatis.",
-                    ],
+                    detail=(
+                        f"Referenced in code but missing from .env.example: {', '.join(comp.missing_env_keys)}"
+                        if is_en
+                        else f"Variabel dipakai di kode tetapi belum ada di .env.example: {', '.join(comp.missing_env_keys)}"
+                    ),
+                    offline_steps=(
+                        [
+                            "Add these variables to .env.example using safe placeholder values.",
+                            "Or click 'Sync .env.example' above to append them automatically.",
+                        ]
+                        if is_en
+                        else [
+                            "Tambahkan variabel tersebut ke .env.example dengan nilai placeholder aman.",
+                            "Atau klik tombol 'Sync .env.example' untuk menambahkan otomatis.",
+                        ]
+                    ),
                     auto_fix_action="sync_env",
                 )
             )
         for chk in comp.checks:
             if chk.status == "FAIL":
-                steps = [f"Jalankan check lokal di {rel} untuk melihat stack trace lengkap."]
+                steps = [
+                    f"Run local checks inside {rel} to inspect the full stack trace."
+                    if is_en
+                    else f"Jalankan check lokal di {rel} untuk melihat stack trace lengkap."
+                ]
                 if chk.name == "ts-typecheck":
-                    steps = [f"Buka folder {rel} dan jalankan `npx tsc --noEmit` untuk memperbaiki error TypeScript."]
+                    steps = [
+                        f"Open {rel} and run `npx tsc --noEmit` to fix TypeScript errors."
+                        if is_en
+                        else f"Buka folder {rel} dan jalankan `npx tsc --noEmit` untuk memperbaiki error TypeScript."
+                    ]
                 elif chk.name == "python-compileall":
-                    steps = [f"Perbaiki error sintaks Python di {rel} lalu uji dengan `python -m compileall .`."]
+                    steps = [
+                        f"Fix Python syntax errors in {rel} and verify with `python -m compileall .`."
+                        if is_en
+                        else f"Perbaiki error sintaks Python di {rel} lalu uji dengan `python -m compileall .`."
+                    ]
                 elif chk.name == "php-syntax":
-                    steps = [f"Periksa file PHP di {rel} menggunakan `php -l <file>`."]
+                    steps = [
+                        f"Check PHP files in {rel} with `php -l <file>`."
+                        if is_en
+                        else f"Periksa file PHP di {rel} menggunakan `php -l <file>`."
+                    ]
                 findings.append(
                     FindingItem(
                         id=f"fail-{rel}-{chk.name}",
                         severity="HIGH",
                         category="syntax",
-                        title=f"{chk.name} gagal di {rel}",
+                        title=(f"{chk.name} failed in {rel}" if is_en else f"{chk.name} gagal di {rel}"),
                         target_path=str(Path(comp.path)),
-                        detail=chk.detail or "Check mengembalikan status FAIL.",
+                        detail=chk.detail or "Check returned FAIL.",
                         offline_steps=steps,
                     )
                 )
@@ -273,16 +338,17 @@ def build_offline_findings(
                         id=f"lock-{rel}",
                         severity="WARN",
                         category="lockfile",
-                        title=f"Lockfile belum ada di {rel}",
+                        title=(f"Missing lockfile in {rel}" if is_en else f"Lockfile belum ada di {rel}"),
                         target_path=str(Path(comp.path)),
                         detail=chk.detail,
                         offline_steps=[
-                            f"Generate lockfile ({comp.lockfile_expected}) di {rel} (mis. npm install / composer install / go mod tidy).",
+                            f"Generate lockfile ({comp.lockfile_expected}) in {rel} (e.g. npm install / composer install / go mod tidy)."
+                            if is_en
+                            else f"Generate lockfile ({comp.lockfile_expected}) di {rel} (mis. npm install / composer install / go mod tidy)."
                         ],
                     )
                 )
 
-    # Check if Hybrid Guardrails are installed in target
     has_ci = (target / ".github" / "workflows" / "security-and-quality-gate.yml").exists()
     has_precommit = (target / ".pre-commit-config.yaml").exists()
     if not (has_ci and has_precommit):
@@ -291,20 +357,32 @@ def build_offline_findings(
                 id="missing-hybrid-guardrails",
                 severity="INFO",
                 category="tooling",
-                title="Template Hybrid Guardrails belum terpasang lengkap di repo target",
+                title=(
+                    "Hybrid Guardrails templates not yet installed in target repo"
+                    if is_en
+                    else "Template Hybrid Guardrails belum terpasang lengkap di repo target"
+                ),
                 target_path=str(target),
                 detail=f".pre-commit-config.yaml={has_precommit}, security-and-quality-gate.yml={has_ci}",
-                offline_steps=[
-                    "Salin konfigurasi Fase 1–6 (.pre-commit-config.yaml, .gitleaks.toml, .semgrep/, .github/workflows/) ke repo target.",
-                    "Atau klik tombol 'Pasang Guardrails Hybrid' di panel Solusi.",
-                ],
+                offline_steps=(
+                    [
+                        "Copy Phase 1-6 configs (.pre-commit-config.yaml, .gitleaks.toml, .semgrep/, .github/workflows/) into target repo.",
+                        "Or click 'Install Hybrid Guardrails' in the Remediation bar above.",
+                    ]
+                    if is_en
+                    else [
+                        "Salin konfigurasi Fase 1–6 (.pre-commit-config.yaml, .gitleaks.toml, .semgrep/, .github/workflows/) ke repo target.",
+                        "Atau klik tombol 'Pasang Guardrails Hybrid' di panel Solusi.",
+                    ]
+                ),
                 auto_fix_action="install_guardrails",
             )
         )
 
     for item in findings:
         if item.id in mem:
-            item.offline_steps.append(f"[Memori Solusi Lokal] {mem[item.id]['solution']}")
+            prefix = "[Local Solution Memory]" if is_en else "[Memori Solusi Lokal]"
+            item.offline_steps.append(f"{prefix} {mem[item.id]['solution']}")
 
     return findings
 
@@ -416,14 +494,15 @@ def request_ai_remediation(
     snippet = _read_code_context(context_file) if context_file else ""
     safe_detail = redact_secrets(finding.detail)
 
+    reply_lang = "English" if cfg.language == "en" else "Bahasa Indonesia"
     prompt = (
-        "Anda adalah Senior DevSecOps Engineer. Berikan solusi singkat dan akurat dalam Bahasa Indonesia untuk temuan berikut.\n"
-        "Jawab HANYA dalam format JSON valid dengan field:\n"
+        f"You are a Senior DevSecOps Engineer. Provide a concise, accurate solution in {reply_lang} for this finding.\n"
+        "Respond ONLY in valid JSON with fields:\n"
         '{"explanation": "...", "steps": ["..."], "old_code": "", "new_code": ""}\n'
-        "Jika tidak perlu mengubah file kode secara langsung, biarkan old_code dan new_code string kosong.\n"
-        "Jika menyarankan patch kode, old_code HARUS persis sama dengan cuplikan yang ada di file.\n\n"
-        f"Temuan: {finding.title}\n"
-        f"Kategori: {finding.category}\n"
+        "If no direct code edit is needed, leave old_code and new_code as empty strings.\n"
+        "If suggesting a code patch, old_code MUST match the snippet verbatim.\n\n"
+        f"Finding: {finding.title}\n"
+        f"Category: {finding.category}\n"
         f"Path: {finding.target_path}\n"
         f"Detail: {safe_detail}\n"
     )
