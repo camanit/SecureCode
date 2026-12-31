@@ -9,13 +9,13 @@ Dokumen ini menyusun **roadmap bertahap** berdasarkan [Panduan DevSecOps Monorep
 
 ## Status Progres Implementasi
 
-> **Keterangan Tanda:**
-> - `[x]` = **Selesai dibuat & diverifikasi** di toolkit workspace ini.
-> - `[ ]` = **Menunggu eksekusi di mesin / repositori proyek nyata**.
+**Keterangan Tanda:**
+- `[x]` / ✅ = **Sudah selesai & terverifikasi.**
+- `[ ]` / ⏳ = **Belum dijalankan / menunggu tahap berikutnya.**
 
-| Fase | Nama Fase | Status Toolkit / Template | Status Penerapan di Repo Target | Artefak Terkait |
+| Fase | Nama Fase | Status Toolkit / Template | Status Penerapan Lapangan | Artefak Terkait |
 | :--- | :--- | :--- | :--- | :--- |
-| **Fase 0** | Inventarisasi, Baseline Audit & Scorecard | ✅ **Selesai** | ⏳ Menunggu target repo | [phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh), [scorecard-baseline.md](./templates/scorecard-baseline.md) |
+| **Fase 0** | Inventarisasi, Baseline Audit & Scorecard | ✅ **Selesai** | ✅ **Selesai (Audit Baseline Awal dijalankan)** | [phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh), [scorecard-baseline.md](./templates/scorecard-baseline.md) |
 | **Fase 1** | Guardrails Lokal, Pre-Commit & IDE | ✅ **Selesai** | ⏳ Install CLI lokal & copy ke repo | [.pre-commit-config.yaml](./templates/fase-1-lokal/.pre-commit-config.yaml), [.gitleaks.toml](./templates/fase-1-lokal/.gitleaks.toml), [extensions.json](./templates/fase-1-lokal/.vscode/extensions.json) |
 | **Fase 2** | Universal SCA & Supply-Chain Hygiene | ✅ **Selesai** | ⏳ Copy & aktifkan di repo | [dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml), job `sca-and-sbom` |
 | **Fase 3** | Multi-Language SAST & Custom Rules | ✅ **Selesai** | ⏳ Jalankan `semgrep --test` di CI / lokal | [.semgrep/](./templates/fase-2-6-ci/.semgrep/) + unit tests |
@@ -94,17 +94,17 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ## Detail Tahapan Pengerjaan (Roadmap)
 
-### Fase 0 — Inventarisasi, Baseline Audit & Health Scorecard (`Toolkit Selesai ✅`)
+### Fase 0 — Inventarisasi, Baseline Audit & Health Scorecard (`Selesai ✅`)
 **Tujuan:** Mengetahui kondisi riil seluruh *codebase* (aman vs rentan, berfungsi vs rusak) sebelum memasang *gate* ketat agar pipeline tidak langsung lumpuh oleh utang teknis lama.
 
 - **Tugas:**
   - [x] Siapkan skrip audit otomatis lintas-bahasa ([phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh)) untuk mendeteksi ekosistem, *lockfile*, *env-parity*, konflik, dan error compile/syntax.
   - [x] Siapkan template *Codebase Health Scorecard* ([scorecard-baseline.md](./templates/scorecard-baseline.md)) dengan status `Healthy`, `Remediation`, dan `Quarantined`.
   - [x] Verifikasi skrip Fase 0 pada skenario uji polyglot (`node-remediation`, `php-ok`, `py-broken`).
-  - [ ] Jalankan `phase0-audit.ps1` / `phase0-audit.sh` pada repositori proyek nyata Anda untuk menghasilkan laporan *baseline* pertama dan mengisi *remediation backlog*.
+  - [x] Jalankan `phase0-audit.ps1` pada repositori proyek nyata (monorepo `SignalOS`) untuk memvalidasi *lockfile*, `tsc --noEmit`, *env-parity*, dan menghasilkan laporan *baseline* pertama.
 - **Kriteria Selesai (DoD):**
   - [x] Skrip audit baseline & template scorecard siap pakai.
-  - [ ] Laporan *baseline* keamanan & *Health Scorecard* dari repo proyek nyata terdokumentasi.
+  - [x] Audit *baseline* awal & *Health Scorecard* pada proyek target pertama selesai dijalankan.
 
 ---
 

@@ -189,7 +189,23 @@ def scan_builtin_secrets(root: Path) -> CheckResult:
     return CheckResult("builtin-secret-scan", "PASS", "No high-confidence secret patterns found")
 
 
-def check_env_parity(component_dir: Path) -> tuple[list[str], CheckResult]:
+def find_in_ancestors(start_dir: Path, root: Path, names: tuple[str, ...]) -> list[Path]:
+    """Return matching files/paths walking upward from start_dir up to root."""
+    cur = start_dir.resolve()
+    stop = root.resolve()
+    found: list[Path] = []
+    while True:
+        for name in names:
+            cand = cur / name
+            if cand.exists():
+                found.append(cand)
+        if cur == stop or cur.parent == cur:
+            break
+        cur = cur.parent
+    return found
+
+
+def check_env_parity(component_dir: Path, root: Path | None = None) -> tuple[list[str], CheckResult]:
     referenced: set[str] = set()
     for fpath in iter_files(component_dir):
         if fpath.suffix.lower() not in CODE_EXTENSIONS:
@@ -205,6 +221,10 @@ def check_env_parity(component_dir: Path) -> tuple[list[str], CheckResult]:
         return [], CheckResult("env-parity", "SKIP", "No explicit env var references detected")
 
     env_example = component_dir / ".env.example"
+    if not env_example.exists() and root is not None:
+        root_env = root / ".env.example"
+        if root_env.exists():
+            env_example = root_env
     if not env_example.exists():
         return sorted(referenced), CheckResult(
             "env-parity",
@@ -224,9 +244,9 @@ def check_env_parity(component_dir: Path) -> tuple[list[str], CheckResult]:
         return missing, CheckResult(
             "env-parity",
             "WARN",
-            f"Missing in .env.example: {', '.join(missing[:10])}",
+            f"Missing in {env_example.name}: {', '.join(missing[:10])}",
         )
-    return [], CheckResult("env-parity", "PASS", f"All {len(referenced)} env vars documented in .env.example")
+    return [], CheckResult("env-parity", "PASS", f"All {len(referenced)} env vars documented in {env_example.name}")
 
 
 def audit_go(comp_dir: Path, run_heavy: bool) -> ComponentReport:
@@ -278,8 +298,10 @@ def audit_php(comp_dir: Path, run_heavy: bool) -> ComponentReport:
     return report
 
 
-def audit_node(comp_dir: Path, run_heavy: bool) -> ComponentReport:
-    locks = [lf for lf in ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock") if (comp_dir / lf).exists()]
+def audit_node(comp_dir: Path, root: Path, run_heavy: bool) -> ComponentReport:
+    lock_names = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock")
+    locks = find_in_ancestors(comp_dir, root, lock_names)
+    lock_labels = sorted({p.name for p in locks})
     report = ComponentReport(
         path=str(comp_dir),
         ecosystem="JS/TS (Node)",
@@ -288,12 +310,13 @@ def audit_node(comp_dir: Path, run_heavy: bool) -> ComponentReport:
         lockfile_expected="package-lock.json / pnpm-lock.yaml / yarn.lock",
     )
     report.checks.append(
-        CheckResult("lockfile", "PASS" if locks else "WARN", f"Found: {', '.join(locks)}" if locks else "No JS lockfile found")
+        CheckResult("lockfile", "PASS" if locks else "WARN", f"Found: {', '.join(lock_labels)}" if locks else "No JS lockfile found")
     )
     if run_heavy and (comp_dir / "tsconfig.json").exists():
-        tsc = comp_dir / "node_modules" / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
-        if tsc.exists():
-            rc, out = run_cmd([str(tsc), "--noEmit"], comp_dir)
+        tsc_rel = os.path.join("node_modules", ".bin", "tsc.cmd" if os.name == "nt" else "tsc")
+        tsc_hits = find_in_ancestors(comp_dir, root, (tsc_rel,))
+        if tsc_hits:
+            rc, out = run_cmd([str(tsc_hits[0]), "--noEmit"], comp_dir)
             report.checks.append(CheckResult("ts-typecheck", "PASS" if rc == 0 else "FAIL", out[:300]))
         else:
             report.checks.append(CheckResult("ts-typecheck", "SKIP", "node_modules/.bin/tsc not installed locally"))
@@ -347,7 +370,7 @@ def discover_components(root: Path, run_heavy: bool) -> list[ComponentReport]:
         if "composer.json" in fset:
             candidates.append(audit_php(cur, run_heavy))
         if "package.json" in fset:
-            candidates.append(audit_node(cur, run_heavy))
+            candidates.append(audit_node(cur, root, run_heavy))
         if "pyproject.toml" in fset:
             candidates.append(audit_python(cur, "pyproject.toml", run_heavy))
         elif "requirements.txt" in fset:
@@ -376,7 +399,7 @@ def discover_components(root: Path, run_heavy: bool) -> list[ComponentReport]:
             if key in seen_dirs:
                 continue
             seen_dirs.add(key)
-            missing_env, env_res = check_env_parity(cur)
+            missing_env, env_res = check_env_parity(cur, root)
             rep.missing_env_keys = missing_env
             rep.checks.append(env_res)
             statuses = {c.status for c in rep.checks}
