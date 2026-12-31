@@ -13,7 +13,9 @@ Repositori ini berisi **Roadmap, Aplikasi Desktop Windows (`.exe`/GUI), Skrip Au
 - [Roadmap DevSecOps & Code Health Multi-Bahasa.md](./Roadmap%20DevSecOps%20%26%20Code%20Health%20Multi-Bahasa.md) — Roadmap lengkap Fase 0–6 dengan pelacak status implementasi.
 - [Panduan DevSecOps Monorepo Go & PHP Laravel V2.md](./Panduan%20DevSecOps%20Monorepo%20Go%20%26%20PHP%20Laravel%20V2.md) — Panduan V2 awal khusus monorepo Go & PHP Laravel.
 - `scripts/`
-  - `securecode_gui.py` — Aplikasi Desktop GUI (Tkinter) untuk audit klik-dan-jalan di Windows/macOS/Linux.
+  - `securecode_gui.py` — Aplikasi Desktop GUI (Tkinter) untuk audit, playbook solusi offline, 1-click safe fix, & asisten AI opsional (BYOK Gemini/Ollama).
+  - `remediation_engine.py` — Mesin solusi Fase 7 (Secret Redaction, Env-Parity Sync, Snapshot/Rollback, Verify-After-Fix, BYOK AI).
+  - `remediate_cli.py` — Runner CLI / CI untuk membuat `remediation-playbook.md` (dengan atau tanpa `--ai`).
   - `build-exe.ps1` — Script build otomatis untuk membungkus aplikasi desktop menjadi `SecureCodeAudit.exe` (PyInstaller).
   - `phase0_audit.py` — Engine audit polyglot lintas bahasa (Fase 0).
   - `phase0-audit.ps1` / `phase0-audit.sh` — Wrapper CLI untuk PowerShell & Bash.

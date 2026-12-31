@@ -29,6 +29,7 @@ try {
         --windowed `
         --name "SecureCodeAudit" `
         --paths "scripts" `
+        --add-data "templates;templates" `
         "scripts/securecode_gui.py"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

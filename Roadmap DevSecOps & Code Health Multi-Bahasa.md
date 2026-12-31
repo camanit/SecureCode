@@ -22,6 +22,7 @@ Dokumen ini menyusun **roadmap bertahap** berdasarkan [Panduan DevSecOps Monorep
 | **Fase 4** | Deep Broken-Codebase Detector | ✅ **Selesai (Inti)** | 🟡 **Sebagian** (Typecheck/Build/Test lulus; DB container & E2E opsional) | [Makefile](./templates/fase-2-6-ci/Makefile), `code-health-*` di workflow CI |
 | **Fase 5** | Unified Security & Quality Gate & Ruleset | ✅ **Selesai** | 🟡 **Hampir Selesai** (`SignalOS` sudah di-push; tinggal impor Ruleset di GitHub UI) | [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml), [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) |
 | **Fase 6** | Container, SBOM & Weekly Deep Scan | ✅ **Selesai** | 🟡 **Berjalan Online** (Workflow sudah di-push; aktif di jadwal mingguan & review bulanan) | [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml), [README.md](./templates/fase-2-6-ci/README.md) |
+| **Fase 7** | Intelligent Remediation & Optional AI Agent | ✅ **Selesai** | ✅ **Selesai di Desktop `.exe` & CLI** (Playbook Offline + 1-Click Safe Fix + BYOK Gemini/Ollama) | [remediation_engine.py](./scripts/remediation_engine.py), [remediate_cli.py](./scripts/remediate_cli.py), [securecode_gui.py](./scripts/securecode_gui.py) |
 
 ---
 
@@ -47,7 +48,7 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ---
 
-## Ringkasan Peta Jalan (7 Fase: Fase 0 – Fase 6)
+## Ringkasan Peta Jalan (8 Fase: Fase 0 – Fase 7)
 
 ```text
 [✅ Toolkit Siap] Fase 0: Inventarisasi, Baseline Audit & Health Scorecard
@@ -69,7 +70,10 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
                      │  └─ Path filter, Aggregator Gate, GitHub Ruleset, SARIF + DefectDojo/SonarQube, AI/Auto-PR fix
                      ▼
 [✅ Toolkit Siap] Fase 6: Container, IaC, SBOM, License Compliance & Operasional Berkelanjutan
-                        └─ Trivy image/IaC, SBOM (CycloneDX/SPDX), license gate, /health smoke, & cron deep scan mingguan
+                     │  └─ Trivy image/IaC, SBOM (CycloneDX/SPDX), license gate, /health smoke, & cron deep scan mingguan
+                     ▼
+[✅ Selesai]      Fase 7: Intelligent Remediation, Offline Playbook & Optional AI Agent (BYOK)
+                        └─ Playbook offline + 1-click safe fix + opsional Gemini/Ollama (Desktop & CI) + verify-after-fix
 ```
 
 ---
@@ -163,7 +167,7 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ---
 
-### Fase 5 — Unified Security & Quality Gate, Web Dashboard & Auto-Remediation (`Toolkit Selesai, Menunggu Push 🟡`)
+### Fase 5 — Unified Security & Quality Gate, Web Dashboard & Auto-Remediation (`Toolkit Selesai, Hampir Selesai 🟡`)
 **Tujuan:** Menyatukan seluruh hasil pemeriksaan **Keamanan (Fase 1–3)** dan **Fungsionalitas (Fase 4)** ke satu gerbang *branch protection*, dashboard web terpusat, dan alur perbaikan otomatis.
 
 - **Tugas:**
@@ -190,6 +194,34 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 - **Kriteria Selesai (DoD):**
   - [x] Workflow container scan, SBOM, dan weekly deep scan siap pakai dan sudah ter-push ke repo target.
   - [ ] Hasil cron mingguan & arsip SBOM terpantau rutin di GitHub Actions.
+
+---
+
+### Fase 7 — Intelligent Remediation, Offline Playbook & Optional AI Auto-Fix Agent (`Selesai ✅`)
+**Tujuan:** Mengubah hasil scan menjadi solusi konkret (catatan panduan langkah demi langkah maupun eksekusi perbaikan dengan persetujuan user) secara **fleksibel**: tetap berfungsi penuh **tanpa API key** untuk perbaikan deterministik, dan semakin cerdas bila pengguna mengaktifkan **API key AI opsional** baik di **Desktop (`.exe`)** maupun di **CLI / GitHub Actions**.
+
+- **Arsitektur Pilihan Mode AI (Fleksibel di Desktop & Non-Desktop):**
+  - **Mode Offline / Tanpa API Key (Default):** Tidak memakai AI eksternal; menggunakan *Deterministic Playbook* + *1-Click Safe Fix*.
+  - **Mode Desktop (`.exe` GUI — BYOK):** User bebas mengisi API key **Gemini (`GEMINI_API_KEY`)**, OpenAI-compatible, atau menunjuk endpoint lokal **Ollama (`http://localhost:11434`, gratis & offline)**. Key disimpan aman di `%APPDATA%\SecureCode\` (di luar repo Git).
+  - **Mode Non-Desktop (CLI & GitHub Actions):** Sama-sama opsional — bila `GEMINI_API_KEY` diset di environment lokal atau GitHub Repository Secrets, workflow/CLI (`remediate_cli.py --ai`) dapat menghasilkan ringkasan saran patch AI pada PR/Job Summary; bila kosong, pipeline tetap berjalan normal tanpa AI.
+
+- **Tugas & Fitur Tambahan:**
+  - [x] **Lapisan 1 — Offline Remediation Playbook & 1-Click Safe Fix (Tanpa API Key):**
+    - Tab **"Solusi & AI Fix"** di [securecode_gui.py](./scripts/securecode_gui.py) (`SecureCodeAudit.exe`) dan [remediate_cli.py](./scripts/remediate_cli.py) menampilkan panduan perbaikan terstruktur untuk tiap temuan (`env-parity`, `missing lockfile`, `gitleaks`, syntax/compile error, & guardrails).
+    - Tombol aman dengan dialog konfirmasi: **Sync `.env.example`**, **Pasang Guardrails Hybrid**, dan **Jalankan Package Audit Fix** (`npm audit fix` / `go mod tidy`).
+  - [x] **Lapisan 2 — Optional AI Remediation Advisor (Gemini / OpenAI / Ollama):**
+    - Pemanggilan REST API standar (`urllib.request`, zero-dependency) di [remediation_engine.py](./scripts/remediation_engine.py) untuk menghasilkan **Penjelasan**, **Langkah Perbaikan**, dan **Preview Patch (`Unified Diff`)** sebelum dieksekusi ke file.
+  - [x] **Secret Redaction Guard (Proteksi Privasi Sebelum Kirim ke AI):**
+    - Sensor/masking otomatis seluruh pola token, API key, JWT, private key, dan blok `.env` sebelum cuplikan kode dikirim ke API AI eksternal.
+  - [x] **Auto-Snapshot & 1-Click Rollback:**
+    - Cadangan otomatis tersimpan di `%APPDATA%\SecureCode\snapshots\` sebelum patch atau `.env.example` sync diterapkan agar user bisa *undo* dalam satu klik.
+  - [x] **Closed-Loop Verify-After-Fix:**
+    - Patch yang diterapkan otomatis memicu verifikasi sintaks & Semgrep pada file terkait sebelum menyimpan solusi.
+  - [x] **Local Remediation Knowledge Memory:**
+    - Pola solusi tersimpan di cache lokal `%APPDATA%\SecureCode\knowledge.json` agar temuan serupa mendapat catatan solusi instan.
+- **Kriteria Selesai (DoD):**
+  - [x] Tab solusi offline + 1-click safe fix berjalan di `SecureCodeAudit.exe` dan `remediate_cli.py` tanpa butuh API key.
+  - [x] Mode BYOK (Gemini / Ollama / OpenAI-compatible) siap dipakai dengan *Secret Redaction*, *Preview Diff*, *Rollback*, dan *Verify-After-Fix*.
 
 ---
 

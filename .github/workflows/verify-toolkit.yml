@@ -23,7 +23,7 @@ jobs:
       - name: Compile Python audit script & check JSON/YAML
         run: |
           set -euo pipefail
-          python -m py_compile scripts/phase0_audit.py
+          python -m py_compile scripts/phase0_audit.py scripts/remediation_engine.py scripts/remediate_cli.py scripts/securecode_gui.py
           python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('templates').rglob('*.json')]"
           python -m pip install --quiet pyyaml
           python -c "import yaml, pathlib; [list(yaml.safe_load_all(p.read_text(encoding='utf-8'))) for p in list(pathlib.Path('templates').rglob('*.yml')) + list(pathlib.Path('templates').rglob('*.yaml')) + list(pathlib.Path('.github').rglob('*.yml'))]"
