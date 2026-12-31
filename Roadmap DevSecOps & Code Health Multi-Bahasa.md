@@ -17,11 +17,11 @@ Dokumen ini menyusun **roadmap bertahap** berdasarkan [Panduan DevSecOps Monorep
 | :--- | :--- | :--- | :--- | :--- |
 | **Fase 0** | Inventarisasi, Baseline Audit & Scorecard | ✅ **Selesai** | ✅ **Selesai** | [phase0_audit.py](./scripts/phase0_audit.py), [phase0-audit.ps1](./scripts/phase0-audit.ps1), [phase0-audit.sh](./scripts/phase0-audit.sh), [scorecard-baseline.md](./templates/scorecard-baseline.md) |
 | **Fase 1** | Guardrails Lokal, Pre-Commit & IDE | ✅ **Selesai** | ✅ **Selesai (CLI & Hook terpasang)** | [.pre-commit-config.yaml](./templates/fase-1-lokal/.pre-commit-config.yaml), [.gitleaks.toml](./templates/fase-1-lokal/.gitleaks.toml), [extensions.json](./templates/fase-1-lokal/.vscode/extensions.json) |
-| **Fase 2** | Universal SCA & Supply-Chain Hygiene | ✅ **Selesai** | 🟡 **Hampir Selesai** (Lokal 0 High/Critical; tunggu push & Dependabot di GitHub) | [dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml), job `sca-and-sbom` |
+| **Fase 2** | Universal SCA & Supply-Chain Hygiene | ✅ **Selesai** | 🟡 **Hampir Selesai** (Lokal 0 High/Critical; tunggu aktifkan Dependabot alerts di GitHub UI) | [dependabot.yml](./templates/fase-2-6-ci/.github/dependabot.yml), job `sca-and-sbom` |
 | **Fase 3** | Multi-Language SAST & Custom Rules | ✅ **Selesai** | ✅ **Selesai (Test & Scan lokal 0 findings)** | [.semgrep/](./templates/fase-2-6-ci/.semgrep/) + unit tests |
 | **Fase 4** | Deep Broken-Codebase Detector | ✅ **Selesai (Inti)** | 🟡 **Sebagian** (Typecheck/Build/Test lulus; DB container & E2E opsional) | [Makefile](./templates/fase-2-6-ci/Makefile), `code-health-*` di workflow CI |
-| **Fase 5** | Unified Security & Quality Gate & Ruleset | ✅ **Selesai** | 🟡 **Sebagian** (Workflow terpasang; tunggu push & import Ruleset di GitHub) | [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml), [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) |
-| **Fase 6** | Container, SBOM & Weekly Deep Scan | ✅ **Selesai** | 🟡 **Sebagian** (Weekly scan terpasang; tunggu push & monitoring berkala) | [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml), [README.md](./templates/fase-2-6-ci/README.md) |
+| **Fase 5** | Unified Security & Quality Gate & Ruleset | ✅ **Selesai** | 🟡 **Hampir Selesai** (`SignalOS` sudah di-push; tinggal impor Ruleset di GitHub UI) | [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml), [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) |
+| **Fase 6** | Container, SBOM & Weekly Deep Scan | ✅ **Selesai** | 🟡 **Berjalan Online** (Workflow sudah di-push; aktif di jadwal mingguan & review bulanan) | [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml), [README.md](./templates/fase-2-6-ci/README.md) |
 
 ---
 
@@ -169,27 +169,27 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 - **Tugas:**
   - [x] Buat workflow terpadu polyglot [security-and-quality-gate.yml](./templates/fase-2-6-ci/.github/workflows/security-and-quality-gate.yml) dengan auto-deteksi stack, SARIF upload, dan aggregator gate tunggal `Security & Quality Gate`.
   - [x] Buat template GitHub Branch Protection Ruleset ([ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json)) dan panduan pemasangan ([README.md](./templates/fase-2-6-ci/README.md)).
-  - [x] Pasang workflow `Security & Quality Gate` (mode ramah repo Private) dan `ruleset-main-security-gate.json` ke folder repo target (`SignalOS`).
-  - [ ] Push perubahan ke GitHub repo target (`SignalOS`) lalu impor `ruleset-main-security-gate.json` pada branch `main` di GitHub Settings.
+  - [x] Pasang workflow `Security & Quality Gate` (mode ramah repo Private) dan `ruleset-main-security-gate.json` ke folder repo target (`SignalOS`), lalu push ke GitHub (`4c693a1`).
+  - [ ] Impor `ruleset-main-security-gate.json` pada branch `main` di **GitHub Settings → Rules → Rulesets** repo `SignalOS`.
   - [ ] *(Opsional)* Hubungkan output ke **DefectDojo / SonarQube** untuk Web Dashboard lintas-repo, serta aktifkan **Dependabot Auto-Merge** & **AI PR Autofix**.
 - **Kriteria Selesai (DoD):**
-  - [x] Workflow *Security & Quality Gate* dan Ruleset JSON siap dan terpasang lokal di repo target.
-  - [ ] PR dengan kerentanan *High/Critical* atau *build/test* gagal otomatis terblokir di GitHub repo target.
+  - [x] Workflow *Security & Quality Gate* aktif berjalan di GitHub repo target (`SignalOS`).
+  - [ ] Ruleset diaktifkan di GitHub UI agar PR gagal otomatis terblokir.
 
 ---
 
-### Fase 6 — Container, IaC, SBOM, License Compliance & Operasional Berkelanjutan (`Toolkit Selesai, Menunggu Push 🟡`)
+### Fase 6 — Container, IaC, SBOM, License Compliance & Operasional Berkelanjutan (`Toolkit Selesai, Berjalan Online 🟡`)
 **Tujuan:** Menjamin keamanan hingga tahap rilis/infrastruktur serta menjaga proyek lama tetap terpantau.
 
 - **Tugas:**
   - [x] Tambahkan job `docker-smoke-scan` di workflow utama untuk membuktikan `docker build` berhasil + scan image dengan Trivy.
   - [x] Tambahkan generasi **SBOM (CycloneDX)** otomatis (`sbom.cdx.json`) pada workflow utama dan mingguan.
-  - [x] Buat workflow cron mingguan [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml) tanpa *path filter* serta pasangkan ke repo target (`SignalOS`).
-  - [ ] *(Jika ada target Desktop/Mobile)* Tambahkan langkah verifikasi build artifact & signing (Electron/Tauri/Flutter/Android) serta cek lisensi ketat sesuai kebijakan proyek.
-  - [ ] Review berkala setiap bulan setelah push: turunkan threshold dari `HIGH` ke `MEDIUM` setelah baseline bersih, dan audit ulang pengecualian `.gitleaks.toml` / `.semgrep/`.
+  - [x] Buat workflow cron mingguan [weekly-deep-scan.yml](./templates/fase-2-6-ci/.github/workflows/weekly-deep-scan.yml) tanpa *path filter*, pasang ke `SignalOS`, dan push ke GitHub.
+  - [ ] *(Opsional jika ada target Desktop/Mobile)* Tambahkan langkah verifikasi build artifact & signing (Electron/Tauri/Flutter/Android) serta cek lisensi ketat sesuai kebijakan proyek.
+  - [ ] Review berkala setiap bulan: turunkan threshold dari `HIGH` ke `MEDIUM` setelah baseline bersih, dan audit ulang pengecualian `.gitleaks.toml` / `.semgrep/`.
 - **Kriteria Selesai (DoD):**
-  - [x] Workflow container scan, SBOM, dan weekly deep scan siap pakai dan terpasang.
-  - [ ] Scan mingguan aktif berjalan di GitHub Actions dan SBOM rilis terarsip rapi.
+  - [x] Workflow container scan, SBOM, dan weekly deep scan siap pakai dan sudah ter-push ke repo target.
+  - [ ] Hasil cron mingguan & arsip SBOM terpantau rutin di GitHub Actions.
 
 ---
 
@@ -206,13 +206,14 @@ Roadmap ini menetapkan **sistem hybrid** sebagai standar operasional: pengecekan
 
 ---
 
-## Langkah Eksekusi Berikutnya (Di Repo Proyek Nyata)
+## Langkah Eksekusi Berikutnya
 
-Seluruh fondasi toolkit **Fase 0–6** sudah selesai dibuat di folder workspace ini. Yang tersisa (`[ ]`) adalah penerapan langsung ke repositori proyek nyata Anda:
+Toolkit di `SecureCode` dan penerapan inti di `SignalOS` sudah berjalan. Sisa item `[ ]` terbagi menjadi tiga kategori:
 
-1. **Install CLI Lokal (Sekali saja di mesin Anda):** `gitleaks`, `pre-commit`, `semgrep`, dan `trivy` (lihat [README Fase 1](./templates/fase-1-lokal/README.md)).
-2. **Jalankan Audit Fase 0 di Repo Nyata:**
-   ```powershell
-   .\scripts\phase0-audit.ps1 -Target "C:\path\ke\repo-proyek-anda"
-   ```
-3. **Terapkan Paket Hybrid (`Fase 1–6`):** Salin isi [templates/fase-1-lokal](./templates/fase-1-lokal) dan [templates/fase-2-6-ci](./templates/fase-2-6-ci) ke repo target, lalu impor [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) di GitHub.
+1. **Aksi 2 Klik di GitHub Web UI (Wajib untuk Mengunci Gate):**
+   - Aktifkan **Dependabot alerts** di **Settings → Code security and analysis** repo `SignalOS`.
+   - Impor [ruleset-main-security-gate.json](./templates/fase-2-6-ci/ruleset-main-security-gate.json) di **Settings → Rules → Rulesets** repo `SignalOS`.
+2. **Peningkatan Lanjutan di Repo Target (Opsional, bisa ditambahkan kapan saja):**
+   - Tambah cek **dead code** (`knip`), **ephemeral Postgres migration test** di CI, dan **E2E smoke test** (`Playwright`).
+   - Tambah **DefectDojo / SonarQube** jika suatu saat butuh dashboard web terpusat lintas banyak repo.
+3. **Menerapkan ke Repo Lain:** Gunakan [SecureCodeAudit.exe](./dist/SecureCodeAudit.exe) atau `.\scripts\phase0-audit.ps1` pada proyek lain (seperti `ZentyEpiVar` atau `NantaraSetup-Dist`), lalu salin isi [templates/fase-1-lokal](./templates/fase-1-lokal) dan [templates/fase-2-6-ci](./templates/fase-2-6-ci).
