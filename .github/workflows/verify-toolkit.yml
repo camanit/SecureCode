@@ -1,0 +1,67 @@
+name: Verify SecureCode Toolkit
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-scripts-and-configs:
+    name: Verify Scripts, JSON & YAML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile Python audit script & check JSON/YAML
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/phase0_audit.py
+          python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('templates').rglob('*.json')]"
+          python -m pip install --quiet pyyaml
+          python -c "import yaml, pathlib; [list(yaml.safe_load_all(p.read_text(encoding='utf-8'))) for p in list(pathlib.Path('templates').rglob('*.yml')) + list(pathlib.Path('templates').rglob('*.yaml')) + list(pathlib.Path('.github').rglob('*.yml'))]"
+
+      - name: Run Phase 0 self-audit
+        run: |
+          python scripts/phase0_audit.py . --out-dir ./audit-out
+          cat ./audit-out/baseline-scorecard.md >> "$GITHUB_STEP_SUMMARY"
+
+  verify-semgrep-rules:
+    name: Verify Semgrep Custom Rules (--test)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run semgrep --test on all template rules
+        run: |
+          set -euo pipefail
+          for cfg in templates/fase-2-6-ci/.semgrep/*.yml; do
+            name=$(basename "$cfg" .yml)
+            test_dir="templates/fase-2-6-ci/.semgrep/tests/$name"
+            if [ -d "$test_dir" ]; then
+              echo "=== Testing $cfg against $test_dir ==="
+              semgrep --test --config "$cfg" "$test_dir"
+            fi
+          done
+
+  verify-secrets:
+    name: Gitleaks Toolkit Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

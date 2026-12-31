@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "semgrep.semgrep",
+    "snyk-security.snyk-vulnerability-scanner",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "golang.go",
+    "bmewburn.vscode-intelephense-client",
+    "charliermarsh.ruff",
+    "ms-python.vscode-pylance",
+    "rust-lang.rust-analyzer",
+    "redhat.vscode-yaml",
+    "ms-azuretools.vscode-docker"
+  ]
+}

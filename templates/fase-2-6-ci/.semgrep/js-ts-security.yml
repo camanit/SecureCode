@@ -1,0 +1,32 @@
+rules:
+  - id: js-eval-or-new-function
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Hindari eval() atau new Function() karena rawan code injection."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: react-dangerously-set-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "dangerouslySetInnerHTML berisiko XSS; pastikan konten telah disanitasi (mis. DOMPurify)."
+    pattern: |
+      <$EL ... dangerouslySetInnerHTML={...} ... />
+
+  - id: node-tls-reject-unauthorized-false
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "rejectUnauthorized: false menonaktifkan verifikasi sertifikat TLS."
+    pattern: "{ ..., rejectUnauthorized: false, ... }"
+
+  - id: node-child-process-exec-var
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "exec/execSync dengan string dinamis rentan command injection; gunakan execFile/spawn dengan array argumen."
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+      - pattern-not: exec("...", ...)
+      - pattern-not: execSync("...", ...)

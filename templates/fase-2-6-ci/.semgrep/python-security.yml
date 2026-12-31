@@ -1,0 +1,29 @@
+rules:
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "subprocess dengan shell=True berisiko command injection; gunakan list argumen dan shell=False."
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+
+  - id: python-unsafe-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: "yaml.load tanpa SafeLoader berisiko arbitrary code execution; gunakan yaml.safe_load()."
+    patterns:
+      - pattern: yaml.load($DATA)
+      - pattern-not: yaml.load($DATA, Loader=yaml.SafeLoader)
+
+  - id: python-pickle-loads
+    languages: [python]
+    severity: WARNING
+    message: "pickle.loads pada data eksternal berisiko RCE; gunakan JSON atau format serialisasi aman."
+    pattern: pickle.loads(...)
+
+  - id: python-requests-verify-false
+    languages: [python]
+    severity: ERROR
+    message: "requests dengan verify=False menonaktifkan verifikasi SSL/TLS."
+    pattern: requests.$METHOD(..., verify=False, ...)

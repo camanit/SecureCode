@@ -1,0 +1,376 @@
+name: Hybrid Security & Quality Gate (Polyglot)
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  detect-stack:
+    name: Detect Ecosystems & Changed Files
+    runs-on: ubuntu-latest
+    outputs:
+      has_go: ${{ steps.scan.outputs.has_go }}
+      has_php: ${{ steps.scan.outputs.has_php }}
+      has_node: ${{ steps.scan.outputs.has_node }}
+      has_python: ${{ steps.scan.outputs.has_python }}
+      has_rust: ${{ steps.scan.outputs.has_rust }}
+      has_dotnet: ${{ steps.scan.outputs.has_dotnet }}
+      has_docker: ${{ steps.scan.outputs.has_docker }}
+      has_semgrep_rules: ${{ steps.scan.outputs.has_semgrep_rules }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Discover ecosystems across repository
+        id: scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          find_manifest() {
+            find . -maxdepth 4 -not -path '*/.*' -not -path '*/node_modules/*' -not -path '*/vendor/*' -name "$1" | grep -q . && echo "true" || echo "false"
+          }
+          echo "has_go=$(find_manifest 'go.mod')" >> "$GITHUB_OUTPUT"
+          echo "has_php=$(find_manifest 'composer.json')" >> "$GITHUB_OUTPUT"
+          echo "has_node=$(find_manifest 'package.json')" >> "$GITHUB_OUTPUT"
+          if [ "$(find_manifest 'pyproject.toml')" = "true" ] || [ "$(find_manifest 'requirements.txt')" = "true" ]; then
+            echo "has_python=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_python=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "has_rust=$(find_manifest 'Cargo.toml')" >> "$GITHUB_OUTPUT"
+          echo "has_dotnet=$(find_manifest '*.csproj')" >> "$GITHUB_OUTPUT"
+          echo "has_docker=$(find_manifest 'Dockerfile')" >> "$GITHUB_OUTPUT"
+          if [ -d ".semgrep" ]; then
+            echo "has_semgrep_rules=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_semgrep_rules=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  semgrep-rule-test:
+    name: Semgrep Custom Rule Tests
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_semgrep_rules == 'true' }}
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Test all custom Semgrep rules
+        run: |
+          set -euo pipefail
+          for cfg in .semgrep/*.yml; do
+            [ -e "$cfg" ] || continue
+            name=$(basename "$cfg" .yml)
+            if [ -d ".semgrep/tests/$name" ]; then
+              echo "Testing rule: $cfg"
+              semgrep --test --config "$cfg" ".semgrep/tests/$name"
+            fi
+          done
+
+  semgrep-sast:
+    name: Semgrep Multi-Language SAST
+    needs: [detect-stack, semgrep-rule-test]
+    if: >-
+      always() &&
+      (needs.semgrep-rule-test.result == 'success' || needs.semgrep-rule-test.result == 'skipped')
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep SAST (SARIF)
+        run: |
+          EXTRA_CONFIG=""
+          if [ -d ".semgrep" ]; then
+            EXTRA_CONFIG="--config .semgrep"
+          fi
+          semgrep scan \
+            $EXTRA_CONFIG \
+            --config p/default \
+            --config p/owasp-top-ten \
+            --config p/secrets \
+            --sarif \
+            --output semgrep.sarif \
+            --error \
+            .
+
+      - name: Upload Semgrep SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep-polyglot
+
+  sca-and-sbom:
+    name: Universal SCA, Misconfig & SBOM (Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Vulnerability & Misconfig Scan (SARIF)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,misconfig"
+          severity: "HIGH,CRITICAL"
+          format: "sarif"
+          output: "trivy-results.sarif"
+          exit-code: "1"
+
+      - name: Upload Trivy SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-fs
+
+      - name: Generate CycloneDX SBOM
+        if: always()
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "cyclonedx"
+          output: "sbom.cdx.json"
+
+      - name: Upload SBOM Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+
+  code-health-go:
+    name: Code Health - Go
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_go == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Verify, Build & Test all Go modules
+        run: |
+          set -euo pipefail
+          for mod in $(find . -maxdepth 4 -name 'go.mod' -not -path '*/vendor/*'); do
+            dir=$(dirname "$mod")
+            echo "=== Checking Go module: $dir ==="
+            (cd "$dir" && go vet ./... && go build ./... && go test -race ./...)
+          done
+
+  code-health-php:
+    name: Code Health - PHP / Laravel
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_php == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer
+      - name: Lint, Install & Test PHP projects
+        run: |
+          set -euo pipefail
+          for comp in $(find . -maxdepth 4 -name 'composer.json' -not -path '*/vendor/*'); do
+            dir=$(dirname "$comp")
+            echo "=== Checking PHP project: $dir ==="
+            (
+              cd "$dir"
+              composer validate --strict
+              composer install --no-interaction --prefer-dist --no-progress
+              find . -maxdepth 5 -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+              if [ -f "artisan" ] && [ -d "tests" ]; then
+                php artisan test
+              elif [ -f "vendor/bin/phpunit" ] && [ -d "tests" ]; then
+                ./vendor/bin/phpunit
+              fi
+            )
+          done
+
+  code-health-node:
+    name: Code Health - JS / TS
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_node == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install, Typecheck, Lint, Build & Test Node projects
+        run: |
+          set -euo pipefail
+          for pkg in $(find . -maxdepth 4 -name 'package.json' -not -path '*/node_modules/*'); do
+            dir=$(dirname "$pkg")
+            echo "=== Checking Node project: $dir ==="
+            (
+              cd "$dir"
+              if [ -f "package-lock.json" ]; then npm ci; else npm install; fi
+              npm run lint --if-present
+              if [ -f "tsconfig.json" ]; then npx tsc --noEmit; fi
+              npm run build --if-present
+              npm test --if-present
+            )
+          done
+
+  code-health-python:
+    name: Code Health - Python
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_python == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile, Lint & Test Python projects
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip ruff pytest
+          python -m compileall -q .
+          ruff check .
+          for req in $(find . -maxdepth 4 \( -name 'pyproject.toml' -o -name 'requirements.txt' \) -not -path '*/.venv/*'); do
+            dir=$(dirname "$req")
+            if [ -d "$dir/tests" ]; then
+              echo "=== Running pytest in: $dir ==="
+              (cd "$dir" && [ -f requirements.txt ] && pip install -r requirements.txt || true; pytest)
+            fi
+          done
+
+  code-health-rust:
+    name: Code Health - Rust
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_rust == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check, Clippy & Test Rust crates
+        run: |
+          set -euo pipefail
+          for cargo in $(find . -maxdepth 4 -name 'Cargo.toml' -not -path '*/target/*'); do
+            dir=$(dirname "$cargo")
+            echo "=== Checking Rust crate: $dir ==="
+            (cd "$dir" && cargo check --locked && cargo clippy -- -D warnings && cargo test)
+          done
+
+  code-health-dotnet:
+    name: Code Health - C# / .NET
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_dotnet == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore, Build & Test .NET projects
+        run: |
+          set -euo pipefail
+          for proj in $(find . -maxdepth 4 -name '*.csproj'); do
+            echo "=== Checking .NET project: $proj ==="
+            dotnet restore "$proj"
+            dotnet build "$proj" --no-restore
+            dotnet test "$proj" --no-build
+          done
+
+  docker-smoke-scan:
+    name: Container Build & Trivy Image Scan
+    needs: detect-stack
+    if: ${{ needs.detect-stack.outputs.has_docker == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and scan Dockerfiles
+        run: |
+          set -euo pipefail
+          idx=0
+          for df in $(find . -maxdepth 4 -name 'Dockerfile' -not -path '*/.*'); do
+            idx=$((idx + 1))
+            ctx=$(dirname "$df")
+            tag="ci-smoke-$idx:latest"
+            echo "=== Building $df ==="
+            docker build -f "$df" -t "$tag" "$ctx"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 "$tag"
+          done
+
+  security-and-quality-gate:
+    name: Security & Quality Gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - detect-stack
+      - secret-scan
+      - semgrep-rule-test
+      - semgrep-sast
+      - sca-and-sbom
+      - code-health-go
+      - code-health-php
+      - code-health-node
+      - code-health-python
+      - code-health-rust
+      - code-health-dotnet
+      - docker-smoke-scan
+    steps:
+      - name: Evaluate all Security & Quality checks
+        shell: bash
+        env:
+          R_DETECT: ${{ needs.detect-stack.result }}
+          R_SECRET: ${{ needs.secret-scan.result }}
+          R_RULE_TEST: ${{ needs.semgrep-rule-test.result }}
+          R_SAST: ${{ needs.semgrep-sast.result }}
+          R_SCA: ${{ needs.sca-and-sbom.result }}
+          R_GO: ${{ needs.code-health-go.result }}
+          R_PHP: ${{ needs.code-health-php.result }}
+          R_NODE: ${{ needs.code-health-node.result }}
+          R_PY: ${{ needs.code-health-python.result }}
+          R_RUST: ${{ needs.code-health-rust.result }}
+          R_DOTNET: ${{ needs.code-health-dotnet.result }}
+          R_DOCKER: ${{ needs.docker-smoke-scan.result }}
+        run: |
+          set -euo pipefail
+          for status in \
+            "${R_DETECT}" "${R_SECRET}" "${R_RULE_TEST}" "${R_SAST}" "${R_SCA}" \
+            "${R_GO}" "${R_PHP}" "${R_NODE}" "${R_PY}" "${R_RUST}" "${R_DOTNET}" "${R_DOCKER}"
+          do
+            case "${status}" in
+              success|skipped) ;;
+              *)
+                echo "::error::Security & Quality Gate blocked merge (status=${status})"
+                exit 1
+                ;;
+            esac
+          done
+          echo "[OK] Security & Quality Gate passed!"

@@ -1,0 +1,17 @@
+# Konfigurasi Gitleaks Hybrid (Dipakai di Pre-Commit Lokal & GitHub Actions CI)
+title = "SecureCode Hybrid Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Pengecualian aman untuk placeholder, contoh konfigurasi, dan unit test Semgrep"
+paths = [
+  '''^\.env\.example$''',
+  '''^\.semgrep/tests/.*''',
+  '''(^|/)fixtures/.*''',
+  '''(^|/)testdata/.*''',
+]
+regexes = [
+  '''(?i)(changeme|placeholder|your[_-]?api[_-]?key|dummy[_-]?token|example[_-]?secret)''',
+]

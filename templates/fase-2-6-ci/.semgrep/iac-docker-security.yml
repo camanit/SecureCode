@@ -1,0 +1,12 @@
+rules:
+  - id: docker-curl-pipe-sh
+    languages: [dockerfile]
+    severity: WARNING
+    message: "Mengunduh script lalu langsung mengeksekusinya via pipe ke sh/bash berisiko supply-chain."
+    pattern-regex: '(curl|wget)\s+.*\|\s*(ba)?sh'
+
+  - id: docker-chmod-777
+    languages: [dockerfile]
+    severity: ERROR
+    message: "Hindari chmod 777 di Dockerfile; gunakan permission minimal."
+    pattern-regex: 'chmod\s+(-R\s+)?777\b'

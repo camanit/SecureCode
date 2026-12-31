@@ -1,0 +1,29 @@
+rules:
+  - id: go-insecure-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: "TLS InsecureSkipVerify diaktifkan; rentan MITM attack."
+    pattern: |
+      &tls.Config{..., InsecureSkipVerify: true, ...}
+
+  - id: go-sql-string-concat
+    languages: [go]
+    severity: ERROR
+    message: "Hindari konkatenasi string pada query SQL; gunakan parameterized query."
+    patterns:
+      - pattern-either:
+          - pattern: $DB.Query("..." + $VAR, ...)
+          - pattern: $DB.Exec("..." + $VAR, ...)
+          - pattern: $DB.Query(fmt.Sprintf("...", $VAR), ...)
+          - pattern: $DB.Exec(fmt.Sprintf("...", $VAR), ...)
+
+  - id: go-shell-exec-injection
+    languages: [go]
+    severity: ERROR
+    message: "Hindari menjalankan shell dengan input dinamis; gunakan argumen terpisah tanpa sh -c."
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command("sh", "-c", $CMD)
+          - pattern: exec.Command("bash", "-c", $CMD)
+      - pattern-not: exec.Command("sh", "-c", "...")
+      - pattern-not: exec.Command("bash", "-c", "...")

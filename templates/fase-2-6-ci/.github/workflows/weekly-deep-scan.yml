@@ -1,0 +1,84 @@
+name: Weekly Deep Security & Code Health Scan
+
+on:
+  schedule:
+    # Setiap Senin pukul 02:00 UTC (09:00 WIB)
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  weekly-trivy-full-scan:
+    name: Weekly Full SCA, License & SBOM Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy Full Filesystem Vulnerability & Misconfig Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,misconfig"
+          severity: "HIGH,CRITICAL"
+          format: "sarif"
+          output: "weekly-trivy.sarif"
+          exit-code: "1"
+
+      - name: Upload Weekly Trivy SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: weekly-trivy.sarif
+          category: trivy-weekly
+
+      - name: Generate Weekly CycloneDX SBOM
+        if: always()
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "cyclonedx"
+          output: "weekly-sbom.cdx.json"
+
+      - name: Upload Weekly SBOM Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-sbom-cyclonedx
+          path: weekly-sbom.cdx.json
+
+  weekly-semgrep-full:
+    name: Weekly Full Semgrep Deep Scan
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Full Semgrep Scan (OWASP + Default + Custom)
+        run: |
+          EXTRA_CONFIG=""
+          if [ -d ".semgrep" ]; then
+            EXTRA_CONFIG="--config .semgrep"
+          fi
+          semgrep scan \
+            $EXTRA_CONFIG \
+            --config p/default \
+            --config p/owasp-top-ten \
+            --config p/cwe-top-25 \
+            --config p/secrets \
+            --sarif \
+            --output weekly-semgrep.sarif \
+            --error \
+            .
+
+      - name: Upload Weekly Semgrep SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: weekly-semgrep.sarif
+          category: semgrep-weekly

@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Generated audit outputs
+baseline-scorecard.md
+baseline-scorecard.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!templates/fase-1-lokal/.vscode/
+!templates/fase-1-lokal/.vscode/extensions.json

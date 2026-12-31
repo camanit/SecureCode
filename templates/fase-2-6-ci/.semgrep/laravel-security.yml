@@ -1,0 +1,25 @@
+rules:
+  - id: laravel-db-raw-var
+    languages: [php]
+    severity: ERROR
+    message: "DB::raw menerima variabel langsung; gunakan bindings agar aman dari SQL injection."
+    patterns:
+      - pattern: DB::raw($VAR)
+      - pattern-not: DB::raw("...")
+
+  - id: php-unsafe-unserialize
+    languages: [php]
+    severity: ERROR
+    message: "unserialize() tanpa allowed_classes=false berisiko PHP Object Injection."
+    patterns:
+      - pattern: unserialize($DATA)
+      - pattern-not: unserialize($DATA, ["allowed_classes" => false])
+
+  - id: laravel-blade-unescaped-output
+    languages: [regex]
+    paths:
+      include:
+        - "*.blade.php"
+    severity: WARNING
+    message: "Output Blade unescaped ({!! ... !!}) terdeteksi; pastikan sudah disanitasi sebelum di-render."
+    pattern: '\{\!\!\s*\$[a-zA-Z0-9_>-]+\s*\!\!\}'

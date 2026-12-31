@@ -1,0 +1,46 @@
+# Fase 1 — Hybrid Local Guardrails (Pre-Commit Config)
+# Salin file ini ke root repositori target, lalu jalankan: pre-commit install
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: [--unsafe]
+      - id: check-json
+      - id: check-toml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  # Secret Scanning sebelum commit masuk Git history
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  # Multi-language SAST ringan di lokal (memakai aturan yang sama dengan Web/CI)
+  - repo: local
+    hooks:
+      - id: semgrep-local
+        name: Semgrep Security Check (Local)
+        entry: semgrep scan --config .semgrep --config p/secrets --error --quiet
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+        require_serial: true
+
+      - id: php-syntax-check
+        name: PHP Syntax Check (php -l)
+        entry: php -l
+        language: system
+        types: [php]
+
+      - id: python-compile-check
+        name: Python Syntax Check (py_compile)
+        entry: python -m py_compile
+        language: system
+        types: [python]
