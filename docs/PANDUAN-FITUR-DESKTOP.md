@@ -81,4 +81,4 @@ Tergantung kebutuhan penggunaan:
 1. **Untuk Pemakaian Pribadi:** Tidak wajib didistribusikan. Cukup simpan `dist\SecureCodeAudit.exe` di PC Anda (atau buat shortcut ke Desktop/Start Menu). Jangan commit file `.exe` ke branch utama Git agar ukuran repositori tetap ringan.
 2. **Untuk Dibagikan ke Tim atau Publik (Gratis via GitHub):**
    - Gunakan workflow [.github/workflows/build-windows-exe.yml](../.github/workflows/build-windows-exe.yml).
-   - Setiap kali workflow dijalankan manual dari tab **GitHub Actions** (atau saat push tag versi seperti `v1.0.0`), GitHub Actions otomatis mem-build `SecureCodeAudit.exe` dan `SecureCodeAuditCLI.exe` sebagai **Artifact** yang siap diunduh siapa saja tanpa perlu menginstall Python.
+   - Setiap kali workflow dijalankan manual dari tab **GitHub Actions** (atau saat push tag versi seperti `v1.0.0`), GitHub Actions otomatis mem-build `SecureCodeAudit.exe` dan `SecureCodeAuditCLI.exe` lalu mempublikasikannya langsung ke halaman **GitHub Releases** (dan **Actions Artifacts**) sehingga siap diunduh siapa saja tanpa perlu menginstall Python.
