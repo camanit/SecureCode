@@ -105,6 +105,9 @@ class ComponentReport:
 def run_cmd(cmd: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
     resolved = shutil.which(cmd[0]) or cmd[0]
     full_cmd = [resolved, *cmd[1:]]
+    extra_kwargs: dict[str, object] = {}
+    if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        extra_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     try:
         proc = subprocess.run(
             full_cmd,
@@ -114,6 +117,7 @@ def run_cmd(cmd: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
             timeout=timeout,
             encoding="utf-8",
             errors="replace",
+            **extra_kwargs,
         )
         output = (proc.stdout + "\n" + proc.stderr).strip()
         return proc.returncode, output

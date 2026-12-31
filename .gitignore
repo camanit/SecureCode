@@ -5,12 +5,15 @@
 *.pem
 *.key
 
-# Python cache
+# Python & PyInstaller build artifacts
 __pycache__/
 *.py[cod]
 *.pyo
 .venv/
 venv/
+build/
+dist/
+*.spec
 
 # Generated audit outputs
 baseline-scorecard.md
